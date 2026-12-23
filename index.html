@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,39 +8,151 @@
 <title>MARYAMORA AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090d1b;color:white;font-family:Arial,sans-serif}
-header{padding:22px;color:#b69aff;font-size:26px;font-weight:bold;text-align:center}
-.hero{text-align:center;padding:65px 18px;background:linear-gradient(135deg,#35206c,#090d1b)}
-h1{font-size:36px;margin:10px}
-p{color:#ddd;line-height:1.6}
-button{background:#8655ed;color:white;border:0;padding:14px 22px;border-radius:10px;font-size:16px;cursor:pointer}
-h2{text-align:center;margin-top:35px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:15px;padding:20px}
-.card{background:#191e35;padding:22px 12px;border-radius:15px;text-align:center;border:1px solid #393052}
-.card h3{color:#b69aff}
-.card p{font-size:14px}
-footer{text-align:center;padding:25px;color:#aaa}
+body{margin:0;background:#0b0b16;color:#fff;font-family:Arial,sans-serif}
+.app{display:flex;min-height:100vh}
+.sidebar{width:255px;background:#11111f;padding:20px;display:flex;flex-direction:column;gap:15px}
+.logo{font-size:23px;font-weight:bold;color:#b99aff;margin-bottom:15px}
+.btn{padding:13px;border:1px solid #39334d;border-radius:10px;background:#1c1b2d;color:white;text-align:left;cursor:pointer}
+.btn:hover,.tool:hover{background:#302747}
+.history{color:#999;font-size:13px;margin-top:15px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.top{padding:18px 24px;border-bottom:1px solid #242235;display:flex;justify-content:space-between;align-items:center}
+.top strong{color:#c2a3ff}
+.content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:25px 18px}
+.welcome{text-align:center;max-width:700px;width:100%}
+.welcome h1{font-size:36px;margin-bottom:10px}
+.welcome h1 span{color:#b99aff}
+.subtitle{color:#aaa;line-height:1.6}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:30px 0;width:100%}
+.tool{background:#171729;border:1px solid #302b45;border-radius:13px;padding:17px 10px;text-align:center;cursor:pointer;color:white}
+.tool b{display:block;margin-bottom:7px;color:#c5a6ff}
+.tool small{color:#aaa}
+.chat-area{width:100%;max-width:760px;margin-top:15px}
+.messages{width:100%;display:flex;flex-direction:column;gap:15px;margin-bottom:20px}
+.message{padding:14px 17px;border-radius:14px;max-width:90%;line-height:1.6;white-space:pre-wrap}
+.user{background:#38275b;align-self:flex-end}
+.ai{background:#191927;align-self:flex-start;color:#eee}
+.composer{width:100%;background:#191927;border:1px solid #48405d;border-radius:17px;padding:12px}
+.composer textarea{width:100%;background:transparent;border:0;outline:none;color:white;resize:none;font-size:16px;min-height:55px}
+.controls{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.controls button{background:#302747;color:white;border:0;padding:10px 13px;border-radius:10px;cursor:pointer}
+.controls .send{background:#8655ed;font-weight:bold}
+#fileName{font-size:12px;color:#b99aff;overflow-wrap:anywhere}
+.footer{font-size:11px;color:#777;text-align:center;padding:12px}
+.mobile-menu{display:none}
+@media(max-width:700px){
+.sidebar{display:none;position:fixed;z-index:5;top:0;bottom:0;left:0;width:260px}
+.sidebar.open{display:flex}
+.mobile-menu{display:inline-block}
+.tools{grid-template-columns:repeat(2,1fr)}
+.welcome h1{font-size:28px}
+.top{padding:15px}
+}
 </style>
 </head>
 <body>
-<header>MARYAMORA AI ✨</header>
-<section class="hero">
-<h1>Create Beyond Imagination</h1>
-<p>Your Smart Artificial Intelligence Platform</p>
-<p>One Platform. Endless Possibilities.</p>
-<button onclick="document.getElementById('tools').scrollIntoView({behavior:'smooth'})">Explore AI Tools</button>
-</section>
-<h2>Explore AI Tools</h2>
-<div class="cards" id="tools">
-<div class="card"><h3>💬 AI Chat</h3><p>Smart AI Assistant</p></div>
-<div class="card"><h3>🎨 AI Image</h3><p>Create Amazing Images</p></div>
-<div class="card"><h3>✍️ AI Writing</h3><p>Write with AI</p></div>
-<div class="card"><h3>🌐 AI Translator</h3><p>Translate Languages</p></div>
-<div class="card"><h3>📄 AI PDF</h3><p>Document Assistant</p></div>
-<div class="card"><h3>💻 AI Code</h3><p>Coding Assistant</p></div>
-<div class="card"><h3>📚 AI Study</h3><p>Learn Anything</p></div>
-<div class="card"><h3>📧 AI Email</h3><p>Write Professional Emails</p></div>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<div class="logo">✨ MARYAMORA AI</div>
+<button class="btn" onclick="newChat()">＋ New Chat</button>
+<div class="history">YOUR AI TOOLS</div>
+<button class="btn" onclick="chooseTool('AI Chat')">💬 AI Chat</button>
+<button class="btn" onclick="chooseTool('AI Image')">🎨 AI Image</button>
+<button class="btn" onclick="chooseTool('AI Writing')">✍️ AI Writing</button>
+<button class="btn" onclick="chooseTool('AI PDF')">📄 AI PDF</button>
+<button class="btn" onclick="chooseTool('AI Translator')">🌐 Translator</button>
+<button class="btn" onclick="chooseTool('AI Code')">💻 AI Code</button>
+<div class="history">RECENT CHATS</div>
+<div id="history" class="history">No chats yet</div>
+<div style="margin-top:auto;color:#999;font-size:12px">MARYAMORA AI · 2026</div>
+</aside>
+<main class="main">
+<header class="top">
+<div><button class="btn mobile-menu" onclick="toggleMenu()">☰</button> <strong>MARYAMORA AI</strong></div>
+<span style="color:#aaa;font-size:13px">Your AI Assistant</span>
+</header>
+<section class="content">
+<div class="welcome" id="welcome">
+<h1>Welcome to <span>MARYAMORA AI</span></h1>
+<p class="subtitle">Your world of Artificial Intelligence.<br>Ask anything. Create anything. Imagine everything.</p>
+<div class="tools">
+<div class="tool" onclick="chooseTool('AI Chat')"><b>💬 AI Chat</b><small>Ask anything</small></div>
+<div class="tool" onclick="chooseTool('AI Image')"><b>🎨 AI Image</b><small>Create images</small></div>
+<div class="tool" onclick="chooseTool('AI Writing')"><b>✍️ AI Writing</b><small>Write anything</small></div>
+<div class="tool" onclick="chooseTool('AI PDF')"><b>📄 AI PDF</b><small>Read documents</small></div>
+<div class="tool" onclick="chooseTool('Translator')"><b>🌐 Translator</b><small>Translate languages</small></div>
+<div class="tool" onclick="chooseTool('AI Code')"><b>💻 AI Code</b><small>Get coding help</small></div>
 </div>
-<footer>© 2026 MARYAMORA AI<br>Create Beyond Imagination</footer>
+</div>
+<div class="chat-area">
+<div class="messages" id="messages"></div>
+<div class="composer">
+<textarea id="prompt" placeholder="Message MARYAMORA AI..." rows="2"></textarea>
+<div class="controls">
+<div>
+<button onclick="document.getElementById('file').click()">＋ Attach</button>
+<input type="file" id="file" hidden onchange="showFile(this)">
+<span id="fileName"></span>
+</div>
+<button class="send" onclick="sendMessage()">Send ↑</button>
+</div>
+</div>
+</div>
+</section>
+<div class="footer">MARYAMORA AI can make mistakes. Check important information.</div>
+</main>
+</div>
+<script>
+let chatCount=0;
+function toggleMenu(){
+ document.getElementById('sidebar').classList.toggle('open');
+}
+function newChat(){
+ document.getElementById('messages').innerHTML='';
+ document.getElementById('welcome').style.display='block';
+ document.getElementById('prompt').value='';
+ document.getElementById('fileName').textContent='';
+ document.getElementById('file').value='';
+ document.getElementById('sidebar').classList.remove('open');
+}
+function chooseTool(name){
+ document.getElementById('prompt').value=
+ name==='AI Chat'?'': 'I want to use '+name+'. ';
+ document.getElementById('prompt').focus();
+ document.getElementById('sidebar').classList.remove('open');
+}
+function showFile(input){
+ if(input.files.length){
+  document.getElementById('fileName').textContent='📎 '+input.files[0].name;
+ }
+}
+function sendMessage(){
+ const box=document.getElementById('prompt');
+ const value=box.value.trim();
+ const file=document.getElementById('file');
+ if(!value&&!file.files.length)return;
+ document.getElementById('welcome').style.display='none';
+ const messages=document.getElementById('messages');
+ const user=document.createElement('div');
+ user.className='message user';
+ user.textContent=value+(file.files.length?'\n📎 '+file.files[0].name:'');
+ messages.appendChild(user);
+ const reply=document.createElement('div');
+ reply.className='message ai';
+ reply.textContent='Welcome to MARYAMORA AI! Your message has been received. The AI connection is not set up yet. Connect a secure AI backend to receive real AI answers and process uploaded files.';
+ messages.appendChild(reply);
+ box.value='';
+ file.value='';
+ document.getElementById('fileName').textContent='';
+ document.getElementById('history').textContent='Chat '+(++chatCount);
+ messages.scrollIntoView({behavior:'smooth',block:'end'});
+}
+document.getElementById('prompt').addEventListener('keydown',function(e){
+ if(e.key==='Enter'&&!e.shiftKey){
+  e.preventDefault();
+  sendMessage();
+ }
+});
+</script>
 </body>
 </html>
