@@ -1,10 +1,12 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MARYAMORA AI</title>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0b0b16;color:white;font-family:Arial}
@@ -39,9 +41,15 @@ button{cursor:pointer}
 .composer textarea{width:100%;background:transparent;border:0;outline:none;color:white;min-height:55px;font-size:16px}
 .controls{display:flex;justify-content:space-between;gap:8px}
 .controls button{background:#302747;color:white;border:0;padding:10px;border-radius:9px}
-.send{background:#8655ed!important}
 #editorArea{display:none;background:#171729;padding:18px;border-radius:14px;margin:20px 0}
 #editorArea textarea{min-height:250px;resize:vertical}
+#excelArea{display:none;margin-top:15px}
+#excelTable{border-collapse:collapse;min-width:600px;width:100%;color:white}
+#excelTable th,#excelTable td{border:1px solid #625779;padding:0}
+#excelTable th{background:#302747;padding:10px}
+#excelTable input{width:100%;min-width:75px;padding:10px;background:#0b0b16;color:white;border:0;outline:none}
+.excelButtons{display:flex;gap:8px;flex-wrap:wrap}
+.excelButtons button{width:auto;padding:10px}
 #savedList{margin-top:20px}
 .savedItem{padding:12px;margin:8px 0;background:#191927;border-radius:9px;display:flex;justify-content:space-between;gap:8px}
 .savedItem button{background:#302747;color:white;border:0;padding:8px;border-radius:7px}
@@ -112,7 +120,21 @@ button{cursor:pointer}
 <div id="editorArea" class="editor">
 <h2 id="editorTitle">My Document</h2>
 <input id="docTitle" placeholder="Document name">
+
 <textarea id="docContent" placeholder="Start writing here..."></textarea>
+
+<div id="excelArea">
+<h3>📊 MARYAMORA Excel Editor</h3>
+<div class="excelButtons">
+<button onclick="addExcelRow()">+ Add Row</button>
+<button onclick="addExcelColumn()">+ Add Column</button>
+<button onclick="downloadExcel()">Download Excel</button>
+</div>
+<div style="overflow:auto;margin-top:15px">
+<table id="excelTable"></table>
+</div>
+</div>
+
 <button onclick="saveDocument()">Save to My Account</button>
 <button onclick="closeEditor()" style="background:#39334d">Close</button>
 <p id="saveMessage" style="color:#b99aff"></p>
@@ -137,8 +159,13 @@ button{cursor:pointer}
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import {getFirestore,collection,addDoc,getDocs,query,orderBy} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import {
+getAuth,onAuthStateChanged,createUserWithEmailAndPassword,
+signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+getFirestore,collection,addDoc,getDocs,query,orderBy
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
  apiKey: "AIzaSyBv_-7fSikOOdimXPe5EG6I-wny5LmT3KQ",
@@ -154,122 +181,247 @@ const auth=getAuth(appFirebase);
 const db=getFirestore(appFirebase);
 const provider=new GoogleAuthProvider();
 
+const $=id=>document.getElementById(id);
+let currentType="Word";
+let excelData=[];
+
 window.registerUser=async()=>{
  try{
-  await createUserWithEmailAndPassword(auth,email.value,password.value);
-  authMessage.textContent="Account created!";
- }catch(e){authMessage.textContent=e.message;}
+  await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);
+  $("authMessage").textContent="Account created!";
+ }catch(e){$("authMessage").textContent=e.message;}
 };
 
 window.loginUser=async()=>{
  try{
-  await signInWithEmailAndPassword(auth,email.value,password.value);
- }catch(e){authMessage.textContent=e.message;}
+  await signInWithEmailAndPassword(auth,$("email").value,$("password").value);
+ }catch(e){$("authMessage").textContent=e.message;}
 };
 
 window.googleLogin=async()=>{
  try{await signInWithPopup(auth,provider);}
- catch(e){authMessage.textContent=e.message;}
+ catch(e){$("authMessage").textContent=e.message;}
 };
 
 window.logoutUser=()=>signOut(auth);
 
 onAuthStateChanged(auth,user=>{
- loginPage.style.display=user?"none":"block";
- document.getElementById("app").style.display=user?"block":"none";
+ $("loginPage").style.display=user?"none":"block";
+ $("app").style.display=user?"block":"none";
  if(user){
-  userEmail.textContent=user.email||"Signed in";
+  $("userEmail").textContent=user.email||"Signed in";
   loadDocuments();
  }
 });
 
-let currentType="Word";
+function renderExcel(data){
+ excelData=data;
+ const table=$("excelTable");
+ table.innerHTML="";
+ const columns=Math.max(1,...data.map(row=>row.length));
+ const head=document.createElement("tr");
+ const corner=document.createElement("th");
+ corner.textContent="#";
+ head.appendChild(corner);
+
+ for(let c=0;c<columns;c++){
+  const th=document.createElement("th");
+  th.textContent=String.fromCharCode(65+c);
+  head.appendChild(th);
+ }
+ table.appendChild(head);
+
+ data.forEach((row,r)=>{
+  const tr=document.createElement("tr");
+  const th=document.createElement("th");
+  th.textContent=r+1;
+  tr.appendChild(th);
+
+  for(let c=0;c<columns;c++){
+   const td=document.createElement("td");
+   const input=document.createElement("input");
+   input.value=row[c]??"";
+   input.setAttribute("aria-label","Cell "+(r+1)+" "+(c+1));
+   input.oninput=()=>{excelData[r][c]=input.value;};
+   td.appendChild(input);
+   tr.appendChild(td);
+  }
+  table.appendChild(tr);
+ });
+}
+
+function readExcel(){
+ const rows=[];
+ $("excelTable").querySelectorAll("tr").forEach((tr,index)=>{
+  if(index===0)return;
+  const cells=[];
+  tr.querySelectorAll("input").forEach(input=>cells.push(input.value));
+  rows.push(cells);
+ });
+ return rows;
+}
+
+window.addExcelRow=()=>{
+ const data=readExcel();
+ data.push(Array(data[0]?.length||5).fill(""));
+ renderExcel(data);
+};
+
+window.addExcelColumn=()=>{
+ const data=readExcel();
+ data.forEach(row=>row.push(""));
+ renderExcel(data);
+};
+
+window.downloadExcel=()=>{
+ const data=readExcel();
+ if(!window.XLSX){
+  alert("Excel library not loaded. Please refresh the page.");
+  return;
+ }
+ const sheet=window.XLSX.utils.aoa_to_sheet(data);
+ const book=window.XLSX.utils.book_new();
+ window.XLSX.utils.book_append_sheet(book,sheet,"Sheet1");
+ window.XLSX.writeFile(book,( $("docTitle").value.trim()||"MARYAMORA" )+".xlsx");
+};
 
 window.openEditor=(type)=>{
  currentType=type;
- editorArea.style.display="block";
- editorTitle.textContent="New "+type+" Document";
- docTitle.value="";
- docContent.value="";
- saveMessage.textContent="";
- editorArea.scrollIntoView({behavior:"smooth"});
+ $("editorArea").style.display="block";
+ $("editorTitle").textContent="New "+type+" Document";
+ $("docTitle").value="";
+ $("docContent").value="";
+ $("saveMessage").textContent="";
+
+ if(type==="Excel"){
+  $("docContent").style.display="none";
+  $("excelArea").style.display="block";
+  renderExcel(Array.from({length:10},()=>Array(5).fill("")));
+ }else{
+  $("docContent").style.display="block";
+  $("excelArea").style.display="none";
+ }
+ $("editorArea").scrollIntoView({behavior:"smooth"});
 };
 
-window.closeEditor=()=>editorArea.style.display="none";
+window.closeEditor=()=>{
+ $("editorArea").style.display="none";
+};
 
 window.saveDocument=async()=>{
  const user=auth.currentUser;
  if(!user)return;
- const title=docTitle.value.trim();
- const content=docContent.value.trim();
- if(!title){saveMessage.textContent="Please enter a document name.";return;}
+
+ const title=$("docTitle").value.trim();
+ if(!title){
+  $("saveMessage").textContent="Please enter a document name.";
+  return;
+ }
+
+ const content=currentType==="Excel"
+  ?JSON.stringify(readExcel())
+  :$("docContent").value;
+
  try{
   await addDoc(collection(db,"users",user.uid,"documents"),{
    title,content,type:currentType,createdAt:Date.now()
   });
-  saveMessage.textContent="Saved successfully!";
+  $("saveMessage").textContent="Saved successfully!";
   loadDocuments();
- }catch(e){saveMessage.textContent="Save error: "+e.message;}
+ }catch(e){
+  $("saveMessage").textContent="Save error: "+e.message;
+ }
 };
 
 window.loadDocuments=async()=>{
  const user=auth.currentUser;
  if(!user)return;
- savedList.innerHTML="<h3>📁 My Documents</h3><p>Loading...</p>";
+
+ $("savedList").innerHTML="<h3>📁 My Documents</h3><p>Loading...</p>";
+
  try{
   const q=query(collection(db,"users",user.uid,"documents"),orderBy("createdAt","desc"));
   const result=await getDocs(q);
-  savedList.innerHTML="<h3>📁 My Documents</h3>";
-  if(result.empty){savedList.innerHTML+="<p style='color:#aaa'>No saved documents yet.</p>";return;}
+  $("savedList").innerHTML="<h3>📁 My Documents</h3>";
+
+  if(result.empty){
+   $("savedList").innerHTML+="<p style='color:#aaa'>No saved documents yet.</p>";
+   return;
+  }
+
   result.forEach(item=>{
    const d=item.data();
    const row=document.createElement("div");
    row.className="savedItem";
+
    const name=document.createElement("span");
    name.textContent=(d.type||"Document")+" - "+(d.title||"Untitled");
+
    const open=document.createElement("button");
    open.textContent="Open";
+
    open.onclick=()=>{
     currentType=d.type||"Word";
-    editorArea.style.display="block";
-    editorTitle.textContent=currentType+" Document";
-    docTitle.value=d.title||"";
-    docContent.value=d.content||"";
-    editorArea.scrollIntoView({behavior:"smooth"});
+    $("editorArea").style.display="block";
+    $("editorTitle").textContent=currentType+" Document";
+    $("docTitle").value=d.title||"";
+    $("saveMessage").textContent="";
+
+    if(currentType==="Excel"){
+     $("docContent").style.display="none";
+     $("excelArea").style.display="block";
+     try{
+      renderExcel(JSON.parse(d.content||"[[]]"));
+     }catch(e){
+      renderExcel(Array.from({length:10},()=>Array(5).fill("")));
+     }
+    }else{
+     $("docContent").style.display="block";
+     $("excelArea").style.display="none";
+     $("docContent").value=d.content||"";
+    }
+
+    $("editorArea").scrollIntoView({behavior:"smooth"});
    };
+
    row.append(name,open);
-   savedList.appendChild(row);
+   $("savedList").appendChild(row);
   });
- }catch(e){savedList.innerHTML="<p>Could not load documents: "+e.message+"</p>";}
+
+ }catch(e){
+  $("savedList").innerHTML="<p>Could not load documents: "+e.message+"</p>";
+ }
 };
 
 window.newChat=()=>{
- messages.innerHTML="";
- welcome.style.display="block";
- prompt.value="";
+ $("messages").innerHTML="";
+ $("welcome").style.display="block";
+ $("prompt").value="";
 };
 
 window.chooseTool=(name)=>{
- prompt.value=name==="AI Chat"?"":"I want to use "+name+". ";
- prompt.focus();
+ $("prompt").value=name==="AI Chat"?"":"I want to use "+name+". ";
+ $("prompt").focus();
 };
 
 window.sendMessage=()=>{
- const value=prompt.value.trim();
+ const value=$("prompt").value.trim();
  if(!value)return;
- welcome.style.display="none";
+
+ $("welcome").style.display="none";
+
  const u=document.createElement("div");
  u.className="message user";
  u.textContent=value;
- messages.appendChild(u);
+ $("messages").appendChild(u);
+
  const a=document.createElement("div");
  a.className="message ai";
  a.textContent="Your message has been received. The AI service is not connected yet. A secure AI backend is needed for real AI answers.";
- messages.appendChild(a);
- prompt.value="";
+ $("messages").appendChild(a);
+
+ $("prompt").value="";
 };
 </script>
 </body>
 </html>
-<title>MARYAMORA AI</title>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
