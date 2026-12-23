@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,13 +6,13 @@
 <title>MARYAMORA AI</title>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090d1b;color:white;font-family:Arial}
 button{cursor:pointer;border:0;border-radius:9px;padding:12px;background:#8655ed;color:white;margin:5px}
 button:hover{background:#a17aff}
+button:disabled{opacity:.5;cursor:not-allowed}
 input,textarea{width:100%;padding:13px;margin:7px 0;background:#101426;color:white;border:1px solid #39334d;border-radius:9px}
 #login{max-width:420px;margin:65px auto;padding:25px;background:#171729;border-radius:16px}
 #login h1{text-align:center;color:#b99aff}
@@ -151,13 +150,11 @@ td input{border:0;margin:0;min-width:80px}
 
 <div id="pptArea" style="display:none">
 <h3 class="office-title">📽️ Presentation Editor</h3>
-
 <input id="slideTitle" placeholder="Slide title">
 <textarea id="slideText" rows="5" placeholder="Slide content"></textarea>
-
 <button onclick="addSlide()">＋ Add Slide</button>
-<button onclick="downloadPPT()">⬇️ Download PowerPoint</button>
-
+<button id="pptDownloadButton" onclick="downloadPPT()">⬇️ Download PowerPoint</button>
+<p id="pptStatus" class="purple"></p>
 <h3 class="office-title">Your Slides</h3>
 <div id="slidePreview"></div>
 </div>
@@ -212,6 +209,56 @@ let currentType="Word";
 let excelData=Array.from({length:10},()=>Array(5).fill(""));
 let slides=[];
 
+/* POWERPOINT LIBRARY LOADER WITH FALLBACK */
+
+let pptxLibraryPromise=null;
+
+function loadPptxLibrary(){
+if(window.pptxgen||window.PptxGenJS||window.pptxgenjs){
+return Promise.resolve(window.pptxgen||window.PptxGenJS||window.pptxgenjs);
+}
+
+if(pptxLibraryPromise)return pptxLibraryPromise;
+
+pptxLibraryPromise=new Promise((resolve,reject)=>{
+const sources=[
+"https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
+"https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"
+];
+
+let index=0;
+
+function tryNext(){
+if(index>=sources.length){
+pptxLibraryPromise=null;
+reject(new Error("PowerPoint library could not be loaded. Check your internet connection and refresh the page."));
+return;
+}
+
+const script=document.createElement("script");
+script.src=sources[index++];
+script.onload=()=>{
+const Constructor=window.pptxgen||window.PptxGenJS||window.pptxgenjs;
+if(Constructor){
+resolve(Constructor);
+}else{
+script.remove();
+tryNext();
+}
+};
+script.onerror=()=>{
+script.remove();
+tryNext();
+};
+document.head.appendChild(script);
+}
+
+tryNext();
+});
+
+return pptxLibraryPromise;
+}
+
 window.register=async()=>{
 try{
 await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);
@@ -234,7 +281,6 @@ window.logout=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
 $("login").style.display=user?"none":"block";
 $("app").style.display=user?"block":"none";
-
 if(user){
 $("userEmail").textContent=user.email;
 home();
@@ -282,12 +328,12 @@ $("prompt").value="";
 
 window.openEditor=type=>{
 currentType=type;
-
 showPage("editor");
 $("editorTitle").textContent=type+" Editor";
 $("docName").value="";
 $("wordContent").value="";
 $("saveMsg").textContent="";
+$("pptStatus").textContent="";
 
 $("excelArea").style.display=type==="Excel"?"block":"none";
 $("pptArea").style.display=type==="PowerPoint"?"block":"none";
@@ -350,13 +396,17 @@ renderExcel();
 };
 
 window.downloadExcel=()=>{
+if(typeof XLSX==="undefined"){
+alert("Excel library not loaded. Refresh the page and try again.");
+return;
+}
 const sheet=XLSX.utils.aoa_to_sheet(excelData);
 const book=XLSX.utils.book_new();
 XLSX.utils.book_append_sheet(book,sheet,"Sheet1");
-XLSX.writeFile(book,($("docName").value||"MARYAMORA")+".xlsx");
+XLSX.writeFile(book,($("docName").value.trim()||"MARYAMORA")+".xlsx");
 };
 
-// POWERPOINT FEATURES
+/* POWERPOINT SLIDES */
 
 window.addSlide=()=>{
 const title=$("slideTitle").value.trim();
@@ -439,23 +489,29 @@ preview.appendChild(box);
 });
 }
 
+/* POWERPOINT DOWNLOAD */
+
 window.downloadPPT=async()=>{
+const button=$("pptDownloadButton");
+const status=$("pptStatus");
+
 try{
 if(!slides.length){
 alert("Please add at least one slide.");
 return;
 }
 
-if(typeof pptxgen==="undefined"){
-alert("PowerPoint library not loaded. Refresh the page and try again.");
-return;
-}
+button.disabled=true;
+button.textContent="Loading PowerPoint...";
+status.textContent="Preparing your presentation...";
 
-const pptx=new pptxgen();
+const PptxGenJS=await loadPptxLibrary();
+const pptx=new PptxGenJS();
+
 pptx.layout="LAYOUT_WIDE";
 pptx.author="MARYAMORA AI";
 pptx.subject="Presentation";
-pptx.title=$("docName").value||"MARYAMORA Presentation";
+pptx.title=$("docName").value.trim()||"MARYAMORA Presentation";
 pptx.theme={
 headFontFace:"Arial",
 bodyFontFace:"Arial",
@@ -469,7 +525,8 @@ slide.background={color:"111827"};
 slide.addText(s.title||"Untitled Slide",{
 x:0.7,y:0.8,w:11.8,h:1.1,
 fontSize:30,color:"B99AFF",
-bold:true,breakLine:false
+bold:true,
+breakLine:false
 });
 
 slide.addText(s.text||"",{
@@ -486,13 +543,19 @@ fontSize:10,color:"B99AFF"
 });
 });
 
+status.textContent="Creating PowerPoint file...";
 await pptx.writeFile({
 fileName:($("docName").value.trim()||"MARYAMORA")+".pptx"
 });
 
+status.textContent="PowerPoint downloaded successfully!";
 }catch(e){
 console.error(e);
-alert("PowerPoint download failed: "+e.message);
+status.textContent="Download failed.";
+alert("PowerPoint download failed: "+(e.message||e));
+}finally{
+button.disabled=false;
+button.textContent="⬇️ Download PowerPoint";
 }
 };
 
@@ -502,19 +565,18 @@ const blob=new Blob(["\ufeff",text],{type:"application/msword"});
 const a=document.createElement("a");
 const url=URL.createObjectURL(blob);
 a.href=url;
-a.download=($("docName").value||"MARYAMORA")+".doc";
+a.download=($("docName").value.trim()||"MARYAMORA")+".doc";
 a.click();
 setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 
-// SAVE DOCUMENTS
+/* SAVE DOCUMENTS */
 
 window.saveDoc=async()=>{
 const user=auth.currentUser;
 if(!user)return;
 
 const title=$("docName").value.trim();
-
 if(!title){
 $("saveMsg").textContent="Enter document name";
 return;
@@ -537,14 +599,13 @@ content,
 type:currentType,
 createdAt:Date.now()
 });
-
 $("saveMsg").textContent="Saved successfully!";
 }catch(e){
 $("saveMsg").textContent=e.message;
 }
 };
 
-// MY DOCUMENTS
+/* MY DOCUMENTS */
 
 window.loadDocs=async()=>{
 const user=auth.currentUser;
