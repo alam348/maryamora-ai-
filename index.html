@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,69 +7,94 @@
 <title>MARYAMORA AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b0b16;color:#fff;font-family:Arial,sans-serif}
+body{margin:0;background:#0b0b16;color:white;font-family:Arial}
+button{cursor:pointer}
+#loginPage{max-width:420px;margin:65px auto;padding:25px;background:#171729;border:1px solid #39334d;border-radius:16px}
+#loginPage h1{color:#b99aff;text-align:center}
+#loginPage input,.editor input,.editor textarea{width:100%;padding:13px;margin:8px 0;background:#0b0b16;color:white;border:1px solid #48405d;border-radius:9px}
+#loginPage button,.editor button{width:100%;padding:12px;margin-top:9px;background:#8655ed;color:white;border:0;border-radius:9px}
+#app{display:none}
 .app{display:flex;min-height:100vh}
-.sidebar{width:255px;background:#11111f;padding:20px;display:flex;flex-direction:column;gap:15px}
-.logo{font-size:23px;font-weight:bold;color:#b99aff;margin-bottom:15px}
-.btn{padding:13px;border:1px solid #39334d;border-radius:10px;background:#1c1b2d;color:white;text-align:left;cursor:pointer}
-.btn:hover,.tool:hover{background:#302747}
-.history{color:#999;font-size:13px;margin-top:15px}
-.main{flex:1;display:flex;flex-direction:column;min-width:0}
-.top{padding:18px 24px;border-bottom:1px solid #242235;display:flex;justify-content:space-between;align-items:center}
+.sidebar{width:245px;background:#11111f;padding:18px;display:flex;flex-direction:column;gap:12px}
+.logo{font-size:22px;font-weight:bold;color:#b99aff;margin-bottom:15px}
+.btn{padding:12px;border:1px solid #39334d;border-radius:10px;background:#1c1b2d;color:white;text-align:left}
+.main{flex:1;min-width:0}
+.top{padding:17px;border-bottom:1px solid #242235;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .top strong{color:#c2a3ff}
-.content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:25px 18px}
-.welcome{text-align:center;max-width:700px;width:100%}
-.welcome h1{font-size:36px;margin-bottom:10px}
+.content{padding:25px 16px;max-width:850px;margin:auto}
+.welcome{text-align:center}
+.welcome h1{font-size:32px}
 .welcome h1 span{color:#b99aff}
 .subtitle{color:#aaa;line-height:1.6}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:30px 0;width:100%}
-.tool{background:#171729;border:1px solid #302b45;border-radius:13px;padding:17px 10px;text-align:center;cursor:pointer;color:white}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:25px 0}
+.tool{background:#171729;border:1px solid #302b45;border-radius:13px;padding:17px 8px;text-align:center;color:white}
 .tool b{display:block;margin-bottom:7px;color:#c5a6ff}
 .tool small{color:#aaa}
-.chat-area{width:100%;max-width:760px;margin-top:15px}
-.messages{width:100%;display:flex;flex-direction:column;gap:15px;margin-bottom:20px}
-.message{padding:14px 17px;border-radius:14px;max-width:90%;line-height:1.6;white-space:pre-wrap}
+.chat-area{max-width:760px;margin:15px auto}
+.messages{display:flex;flex-direction:column;gap:12px;margin-bottom:15px}
+.message{padding:13px 16px;border-radius:14px;max-width:90%;line-height:1.5;white-space:pre-wrap}
 .user{background:#38275b;align-self:flex-end}
-.ai{background:#191927;align-self:flex-start;color:#eee}
-.composer{width:100%;background:#191927;border:1px solid #48405d;border-radius:17px;padding:12px}
-.composer textarea{width:100%;background:transparent;border:0;outline:none;color:white;resize:none;font-size:16px;min-height:55px}
-.controls{display:flex;align-items:center;gap:10px;justify-content:space-between}
-.controls button{background:#302747;color:white;border:0;padding:10px 13px;border-radius:10px;cursor:pointer}
-.controls .send{background:#8655ed;font-weight:bold}
-#fileName{font-size:12px;color:#b99aff;overflow-wrap:anywhere}
-.footer{font-size:11px;color:#777;text-align:center;padding:12px}
-.mobile-menu{display:none}
+.ai{background:#191927;align-self:flex-start}
+.composer{background:#191927;border:1px solid #48405d;border-radius:15px;padding:12px}
+.composer textarea{width:100%;background:transparent;border:0;outline:none;color:white;min-height:55px;font-size:16px}
+.controls{display:flex;justify-content:space-between;gap:8px}
+.controls button{background:#302747;color:white;border:0;padding:10px;border-radius:9px}
+.send{background:#8655ed!important}
+#editorArea{display:none;background:#171729;padding:18px;border-radius:14px;margin:20px 0}
+#editorArea textarea{min-height:250px;resize:vertical}
+#savedList{margin-top:20px}
+.savedItem{padding:12px;margin:8px 0;background:#191927;border-radius:9px;display:flex;justify-content:space-between;gap:8px}
+.savedItem button{background:#302747;color:white;border:0;padding:8px;border-radius:7px}
+.footer{text-align:center;color:#777;font-size:11px;padding:15px}
 @media(max-width:700px){
-.sidebar{display:none;position:fixed;z-index:5;top:0;bottom:0;left:0;width:260px}
-.sidebar.open{display:flex}
-.mobile-menu{display:inline-block}
+.app{display:block}
+.sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}
+.logo{grid-column:span 2}
+.main{width:100%}
 .tools{grid-template-columns:repeat(2,1fr)}
-.welcome h1{font-size:28px}
-.top{padding:15px}
+.welcome h1{font-size:27px}
+.top{flex-wrap:wrap}
 }
 </style>
 </head>
 <body>
+
+<div id="loginPage">
+<h1>✨ MARYAMORA AI</h1>
+<p style="text-align:center;color:#aaa">Login to your account</p>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button onclick="registerUser()">Create Account</button>
+<button onclick="loginUser()">Login</button>
+<button onclick="googleLogin()">Continue with Google</button>
+<p id="authMessage" style="color:#ffaaaa;text-align:center"></p>
+</div>
+
+<div id="app">
 <div class="app">
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar">
 <div class="logo">✨ MARYAMORA AI</div>
 <button class="btn" onclick="newChat()">＋ New Chat</button>
-<div class="history">YOUR AI TOOLS</div>
 <button class="btn" onclick="chooseTool('AI Chat')">💬 AI Chat</button>
 <button class="btn" onclick="chooseTool('AI Image')">🎨 AI Image</button>
 <button class="btn" onclick="chooseTool('AI Writing')">✍️ AI Writing</button>
 <button class="btn" onclick="chooseTool('AI PDF')">📄 AI PDF</button>
 <button class="btn" onclick="chooseTool('AI Translator')">🌐 Translator</button>
 <button class="btn" onclick="chooseTool('AI Code')">💻 AI Code</button>
-<div class="history">RECENT CHATS</div>
-<div id="history" class="history">No chats yet</div>
-<div style="margin-top:auto;color:#999;font-size:12px">MARYAMORA AI · 2026</div>
+<hr style="width:100%;border-color:#39334d">
+<button class="btn" onclick="openEditor('Word')">📝 New Word Document</button>
+<button class="btn" onclick="openEditor('Excel')">📊 New Excel Document</button>
+<button class="btn" onclick="openEditor('PowerPoint')">📽️ New Presentation</button>
+<button class="btn" onclick="loadDocuments()">📁 My Documents</button>
+<button class="btn" onclick="logoutUser()">Logout</button>
 </aside>
+
 <main class="main">
 <header class="top">
-<div><button class="btn mobile-menu" onclick="toggleMenu()">☰</button> <strong>MARYAMORA AI</strong></div>
-<span style="color:#aaa;font-size:13px">Your AI Assistant</span>
+<strong>MARYAMORA AI</strong>
+<span id="userEmail" style="font-size:12px;color:#aaa"></span>
 </header>
+
 <section class="content">
 <div class="welcome" id="welcome">
 <h1>Welcome to <span>MARYAMORA AI</span></h1>
@@ -79,22 +103,29 @@ body{margin:0;background:#0b0b16;color:#fff;font-family:Arial,sans-serif}
 <div class="tool" onclick="chooseTool('AI Chat')"><b>💬 AI Chat</b><small>Ask anything</small></div>
 <div class="tool" onclick="chooseTool('AI Image')"><b>🎨 AI Image</b><small>Create images</small></div>
 <div class="tool" onclick="chooseTool('AI Writing')"><b>✍️ AI Writing</b><small>Write anything</small></div>
-<div class="tool" onclick="chooseTool('AI PDF')"><b>📄 AI PDF</b><small>Read documents</small></div>
+<div class="tool" onclick="chooseTool('AI PDF')"><b>📄 AI PDF</b><small>PDF tools</small></div>
 <div class="tool" onclick="chooseTool('Translator')"><b>🌐 Translator</b><small>Translate languages</small></div>
-<div class="tool" onclick="chooseTool('AI Code')"><b>💻 AI Code</b><small>Get coding help</small></div>
+<div class="tool" onclick="chooseTool('AI Code')"><b>💻 AI Code</b><small>Coding help</small></div>
 </div>
 </div>
+
+<div id="editorArea" class="editor">
+<h2 id="editorTitle">My Document</h2>
+<input id="docTitle" placeholder="Document name">
+<textarea id="docContent" placeholder="Start writing here..."></textarea>
+<button onclick="saveDocument()">Save to My Account</button>
+<button onclick="closeEditor()" style="background:#39334d">Close</button>
+<p id="saveMessage" style="color:#b99aff"></p>
+</div>
+
+<div id="savedList"></div>
+
 <div class="chat-area">
 <div class="messages" id="messages"></div>
 <div class="composer">
 <textarea id="prompt" placeholder="Message MARYAMORA AI..." rows="2"></textarea>
 <div class="controls">
-<div>
-<button onclick="document.getElementById('file').click()">＋ Attach</button>
-<input type="file" id="file" hidden onchange="showFile(this)">
-<span id="fileName"></span>
-</div>
-<button class="send" onclick="sendMessage()">Send ↑</button>
+<button onclick="sendMessage()">Send ↑</button>
 </div>
 </div>
 </div>
@@ -102,57 +133,142 @@ body{margin:0;background:#0b0b16;color:#fff;font-family:Arial,sans-serif}
 <div class="footer">MARYAMORA AI can make mistakes. Check important information.</div>
 </main>
 </div>
-<script>
-let chatCount=0;
-function toggleMenu(){
- document.getElementById('sidebar').classList.toggle('open');
-}
-function newChat(){
- document.getElementById('messages').innerHTML='';
- document.getElementById('welcome').style.display='block';
- document.getElementById('prompt').value='';
- document.getElementById('fileName').textContent='';
- document.getElementById('file').value='';
- document.getElementById('sidebar').classList.remove('open');
-}
-function chooseTool(name){
- document.getElementById('prompt').value=
- name==='AI Chat'?'': 'I want to use '+name+'. ';
- document.getElementById('prompt').focus();
- document.getElementById('sidebar').classList.remove('open');
-}
-function showFile(input){
- if(input.files.length){
-  document.getElementById('fileName').textContent='📎 '+input.files[0].name;
- }
-}
-function sendMessage(){
- const box=document.getElementById('prompt');
- const value=box.value.trim();
- const file=document.getElementById('file');
- if(!value&&!file.files.length)return;
- document.getElementById('welcome').style.display='none';
- const messages=document.getElementById('messages');
- const user=document.createElement('div');
- user.className='message user';
- user.textContent=value+(file.files.length?'\n📎 '+file.files[0].name:'');
- messages.appendChild(user);
- const reply=document.createElement('div');
- reply.className='message ai';
- reply.textContent='Welcome to MARYAMORA AI! Your message has been received. The AI connection is not set up yet. Connect a secure AI backend to receive real AI answers and process uploaded files.';
- messages.appendChild(reply);
- box.value='';
- file.value='';
- document.getElementById('fileName').textContent='';
- document.getElementById('history').textContent='Chat '+(++chatCount);
- messages.scrollIntoView({behavior:'smooth',block:'end'});
-}
-document.getElementById('prompt').addEventListener('keydown',function(e){
- if(e.key==='Enter'&&!e.shiftKey){
-  e.preventDefault();
-  sendMessage();
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {getFirestore,collection,addDoc,getDocs,query,orderBy} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyBv_-7fSikOOdimXPe5EG6I-wny5LmT3KQ",
+ authDomain: "maryam-ai-tools.firebaseapp.com",
+ projectId: "maryam-ai-tools",
+ storageBucket: "maryam-ai-tools.firebasestorage.app",
+ messagingSenderId: "634679365227",
+ appId: "1:634679365227:web:2d6cd3454d85ee00202b2e"
+};
+
+const appFirebase=initializeApp(firebaseConfig);
+const auth=getAuth(appFirebase);
+const db=getFirestore(appFirebase);
+const provider=new GoogleAuthProvider();
+
+window.registerUser=async()=>{
+ try{
+  await createUserWithEmailAndPassword(auth,email.value,password.value);
+  authMessage.textContent="Account created!";
+ }catch(e){authMessage.textContent=e.message;}
+};
+
+window.loginUser=async()=>{
+ try{
+  await signInWithEmailAndPassword(auth,email.value,password.value);
+ }catch(e){authMessage.textContent=e.message;}
+};
+
+window.googleLogin=async()=>{
+ try{await signInWithPopup(auth,provider);}
+ catch(e){authMessage.textContent=e.message;}
+};
+
+window.logoutUser=()=>signOut(auth);
+
+onAuthStateChanged(auth,user=>{
+ loginPage.style.display=user?"none":"block";
+ document.getElementById("app").style.display=user?"block":"none";
+ if(user){
+  userEmail.textContent=user.email||"Signed in";
+  loadDocuments();
  }
 });
+
+let currentType="Word";
+
+window.openEditor=(type)=>{
+ currentType=type;
+ editorArea.style.display="block";
+ editorTitle.textContent="New "+type+" Document";
+ docTitle.value="";
+ docContent.value="";
+ saveMessage.textContent="";
+ editorArea.scrollIntoView({behavior:"smooth"});
+};
+
+window.closeEditor=()=>editorArea.style.display="none";
+
+window.saveDocument=async()=>{
+ const user=auth.currentUser;
+ if(!user)return;
+ const title=docTitle.value.trim();
+ const content=docContent.value.trim();
+ if(!title){saveMessage.textContent="Please enter a document name.";return;}
+ try{
+  await addDoc(collection(db,"users",user.uid,"documents"),{
+   title,content,type:currentType,createdAt:Date.now()
+  });
+  saveMessage.textContent="Saved successfully!";
+  loadDocuments();
+ }catch(e){saveMessage.textContent="Save error: "+e.message;}
+};
+
+window.loadDocuments=async()=>{
+ const user=auth.currentUser;
+ if(!user)return;
+ savedList.innerHTML="<h3>📁 My Documents</h3><p>Loading...</p>";
+ try{
+  const q=query(collection(db,"users",user.uid,"documents"),orderBy("createdAt","desc"));
+  const result=await getDocs(q);
+  savedList.innerHTML="<h3>📁 My Documents</h3>";
+  if(result.empty){savedList.innerHTML+="<p style='color:#aaa'>No saved documents yet.</p>";return;}
+  result.forEach(item=>{
+   const d=item.data();
+   const row=document.createElement("div");
+   row.className="savedItem";
+   const name=document.createElement("span");
+   name.textContent=(d.type||"Document")+" - "+(d.title||"Untitled");
+   const open=document.createElement("button");
+   open.textContent="Open";
+   open.onclick=()=>{
+    currentType=d.type||"Word";
+    editorArea.style.display="block";
+    editorTitle.textContent=currentType+" Document";
+    docTitle.value=d.title||"";
+    docContent.value=d.content||"";
+    editorArea.scrollIntoView({behavior:"smooth"});
+   };
+   row.append(name,open);
+   savedList.appendChild(row);
+  });
+ }catch(e){savedList.innerHTML="<p>Could not load documents: "+e.message+"</p>";}
+};
+
+window.newChat=()=>{
+ messages.innerHTML="";
+ welcome.style.display="block";
+ prompt.value="";
+};
+
+window.chooseTool=(name)=>{
+ prompt.value=name==="AI Chat"?"":"I want to use "+name+". ";
+ prompt.focus();
+};
+
+window.sendMessage=()=>{
+ const value=prompt.value.trim();
+ if(!value)return;
+ welcome.style.display="none";
+ const u=document.createElement("div");
+ u.className="message user";
+ u.textContent=value;
+ messages.appendChild(u);
+ const a=document.createElement("div");
+ a.className="message ai";
+ a.textContent="Your message has been received. The AI service is not connected yet. A secure AI backend is needed for real AI answers.";
+ messages.appendChild(a);
+ prompt.value="";
+};
 </script>
 </body>
 </html>
+
