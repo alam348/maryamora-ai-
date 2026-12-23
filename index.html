@@ -1,39 +1,43 @@
-
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MARYAMORA AI</title>
 <style>
-body{margin:0;background:#090d1b;color:white;font-family:Arial;text-align:center}
-header{padding:25px;color:#b69aff;font-size:28px;font-weight:bold}
-.hero{padding:65px 15px;background:linear-gradient(135deg,#35206c,#090d1b)}
-h1{font-size:38px}
-p{color:#ddd}
-button{background:#8655ed;color:white;border:0;padding:14px 22px;border-radius:10px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;padding:25px}
-.card{background:#191e35;padding:25px;border-radius:15px}
-h3{color:#b69aff}
-footer{padding:25px;color:#aaa}
+*{box-sizing:border-box}
+body{margin:0;background:#090d1b;color:white;font-family:Arial,sans-serif}
+header{padding:22px;color:#b69aff;font-size:26px;font-weight:bold;text-align:center}
+.hero{text-align:center;padding:65px 18px;background:linear-gradient(135deg,#35206c,#090d1b)}
+h1{font-size:36px;margin:10px}
+p{color:#ddd;line-height:1.6}
+button{background:#8655ed;color:white;border:0;padding:14px 22px;border-radius:10px;font-size:16px;cursor:pointer}
+h2{text-align:center;margin-top:35px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:15px;padding:20px}
+.card{background:#191e35;padding:22px 12px;border-radius:15px;text-align:center;border:1px solid #393052}
+.card h3{color:#b69aff}
+.card p{font-size:14px}
+footer{text-align:center;padding:25px;color:#aaa}
 </style>
 </head>
 <body>
-<header>MARYAMORA AI</header>
-<div class="hero">
+<header>MARYAMORA AI ✨</header>
+<section class="hero">
 <h1>Create Beyond Imagination</h1>
-<p>Your World of Artificial Intelligence</p>
+<p>Your Smart Artificial Intelligence Platform</p>
 <p>One Platform. Endless Possibilities.</p>
-<button onclick="document.getElementById('tools').scrollIntoView()">Explore AI Tools</button>
-</div>
+<button onclick="document.getElementById('tools').scrollIntoView({behavior:'smooth'})">Explore AI Tools</button>
+</section>
 <h2>Explore AI Tools</h2>
 <div class="cards" id="tools">
-<div class="card"><h3>AI Chat</h3><p>Smart AI Assistant</p></div>
-<div class="card"><h3>AI Image</h3><p>Create Amazing Images</p></div>
-<div class="card"><h3>AI Writing</h3><p>Write with AI</p></div>
-<div class="card"><h3>AI Translator</h3><p>Translate Languages</p></div>
-<div class="card"><h3>AI PDF</h3><p>Document Assistant</p></div>
-<div class="card"><h3>AI Code</h3><p>Coding Assistant</p></div>
+<div class="card"><h3>💬 AI Chat</h3><p>Smart AI Assistant</p></div>
+<div class="card"><h3>🎨 AI Image</h3><p>Create Amazing Images</p></div>
+<div class="card"><h3>✍️ AI Writing</h3><p>Write with AI</p></div>
+<div class="card"><h3>🌐 AI Translator</h3><p>Translate Languages</p></div>
+<div class="card"><h3>📄 AI PDF</h3><p>Document Assistant</p></div>
+<div class="card"><h3>💻 AI Code</h3><p>Coding Assistant</p></div>
+<div class="card"><h3>📚 AI Study</h3><p>Learn Anything</p></div>
+<div class="card"><h3>📧 AI Email</h3><p>Write Professional Emails</p></div>
 </div>
 <footer>© 2026 MARYAMORA AI<br>Create Beyond Imagination</footer>
 </body>
