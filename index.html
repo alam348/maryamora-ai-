@@ -13,22 +13,24 @@
 *{box-sizing:border-box}
 body{margin:0;background:#090d1b;color:white;font-family:Arial}
 button{cursor:pointer;border:0;border-radius:9px;padding:12px;background:#8655ed;color:white;margin:5px}
+button:hover{background:#a17aff}
 input,textarea{width:100%;padding:13px;margin:7px 0;background:#101426;color:white;border:1px solid #39334d;border-radius:9px}
 #login{max-width:420px;margin:65px auto;padding:25px;background:#171729;border-radius:16px}
 #login h1{text-align:center;color:#b99aff}
 #app{display:none}
 .layout{display:flex;min-height:100vh}
-.sidebar{width:235px;background:#11111f;padding:16px}
+.sidebar{width:235px;background:#11111f;padding:16px;flex-shrink:0}
 .sidebar button{width:100%;text-align:left;background:#1c1b2d;margin:5px 0}
 .logo{font-size:22px;color:#b99aff;font-weight:bold;margin:15px 0}
 main{flex:1;min-width:0}
 header{padding:18px;border-bottom:1px solid #333}
-.content{max-width:950px;margin:auto;padding:22px}
+.content{max-width:1100px;margin:auto;padding:22px}
 .hero{text-align:center;padding:35px 10px}
 .hero h1{font-size:35px}
 .purple{color:#b99aff}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:25px 0}
 .card{background:#191e35;border:1px solid #39334d;padding:20px;border-radius:13px;cursor:pointer}
+.card:hover{border-color:#b99aff;transform:translateY(-2px)}
 .card b{display:block;color:#c5a6ff;margin-bottom:8px}
 .panel{background:#171729;border-radius:14px;padding:18px;margin:18px 0}
 #editor{display:none}
@@ -40,13 +42,19 @@ table{border-collapse:collapse;width:100%;min-width:500px}
 td,th{border:1px solid #625779;padding:0}
 td input{border:0;margin:0;min-width:80px}
 .saved{padding:12px;background:#191927;margin:8px 0;border-radius:9px}
-#slidePreview{background:white;color:#222;padding:25px;min-height:180px;border-radius:10px}
+#slidePreview{background:#fff;color:#222;padding:20px;border-radius:10px;margin-top:15px}
+.slide-card{background:#f4f0ff;color:#222;padding:15px;margin:12px 0;border-radius:9px}
+.slide-card input,.slide-card textarea{color:#222;background:white;border:1px solid #ccc}
+.slide-actions{display:flex;flex-wrap:wrap;gap:5px}
+.small-btn{padding:8px;font-size:12px}
+.office-title{color:#c5a6ff}
 @media(max-width:700px){
 .layout{display:block}
 .sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}
 .logo{grid-column:span 2}
 .cards{grid-template-columns:repeat(2,1fr)}
 .hero h1{font-size:27px}
+.content{padding:12px}
 }
 </style>
 </head>
@@ -99,6 +107,14 @@ td input{border:0;margin:0;min-width:80px}
 <p style="color:#aaa">Create Beyond Imagination.</p>
 </div>
 
+<h2 class="office-title">Office Tools</h2>
+<div class="cards">
+<div class="card" onclick="openEditor('Word')"><b>📝 Word</b>Documents and Writing</div>
+<div class="card" onclick="openEditor('Excel')"><b>📊 Excel</b>Spreadsheets and Data</div>
+<div class="card" onclick="openEditor('PowerPoint')"><b>📽️ PowerPoint</b>Create Presentations</div>
+</div>
+
+<h2 class="office-title">AI Tools</h2>
 <div class="cards">
 <div class="card" onclick="tool('AI Chat')"><b>💬 AI Chat</b>Smart Assistant</div>
 <div class="card" onclick="tool('AI Image')"><b>🎨 AI Image</b>Image Creation</div>
@@ -106,9 +122,6 @@ td input{border:0;margin:0;min-width:80px}
 <div class="card" onclick="tool('AI PDF')"><b>📄 AI PDF</b>PDF Assistant</div>
 <div class="card" onclick="tool('Translator')"><b>🌐 Translator</b>Language Translation</div>
 <div class="card" onclick="tool('AI Code')"><b>💻 AI Code</b>Coding Assistant</div>
-<div class="card" onclick="openEditor('Word')"><b>📝 Word</b>Documents</div>
-<div class="card" onclick="openEditor('Excel')"><b>📊 Excel</b>Spreadsheets</div>
-<div class="card" onclick="openEditor('PowerPoint')"><b>📽️ PowerPoint</b>Presentations</div>
 </div>
 </section>
 
@@ -121,33 +134,36 @@ td input{border:0;margin:0;min-width:80px}
 </div>
 </section>
 
-<section id="editor" class="panel">
+<section id="editor" class="panel" style="display:none">
 <h2 id="editorTitle">New Document</h2>
 <input id="docName" placeholder="Document name">
 
 <textarea id="wordContent" rows="12" placeholder="Start writing your document..."></textarea>
 
 <div id="excelArea" style="display:none">
-<div>
 <button onclick="addRow()">+ Add Row</button>
 <button onclick="addColumn()">+ Add Column</button>
 <button onclick="downloadExcel()">Download Excel</button>
-</div>
 <div style="overflow:auto;margin-top:15px">
 <table id="excelTable"></table>
 </div>
 </div>
 
 <div id="pptArea" style="display:none">
+<h3 class="office-title">📽️ Presentation Editor</h3>
+
 <input id="slideTitle" placeholder="Slide title">
 <textarea id="slideText" rows="5" placeholder="Slide content"></textarea>
-<button onclick="addSlide()">+ Add Slide</button>
-<button onclick="downloadPPT()">Download PowerPoint</button>
+
+<button onclick="addSlide()">＋ Add Slide</button>
+<button onclick="downloadPPT()">⬇️ Download PowerPoint</button>
+
+<h3 class="office-title">Your Slides</h3>
 <div id="slidePreview"></div>
 </div>
 
 <button onclick="saveDoc()">Save to My Account</button>
-<button onclick="downloadWord()">Download Document</button>
+<button id="wordDownload" onclick="downloadWord()">Download Document</button>
 <button onclick="closeEditor()" style="background:#39334d">Close</button>
 <p id="saveMsg" class="purple"></p>
 </section>
@@ -173,7 +189,7 @@ signInWithPopup,signOut
 
 import {
 getFirestore,collection,addDoc,getDocs,
-query,orderBy,doc,getDoc
+query,orderBy
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 const config={
@@ -191,6 +207,7 @@ const db=getFirestore(firebase);
 const provider=new GoogleAuthProvider();
 
 const $=id=>document.getElementById(id);
+
 let currentType="Word";
 let excelData=Array.from({length:10},()=>Array(5).fill(""));
 let slides=[];
@@ -217,14 +234,17 @@ window.logout=()=>signOut(auth);
 onAuthStateChanged(auth,user=>{
 $("login").style.display=user?"none":"block";
 $("app").style.display=user?"block":"none";
+
 if(user){
 $("userEmail").textContent=user.email;
-loadDocs();
+home();
 }
 });
 
 function showPage(page){
-["homePage","chatPage","editor","docs"].forEach(id=>$(id).style.display="none");
+["homePage","chatPage","editor","docs"].forEach(id=>{
+$(id).style.display="none";
+});
 $(page).style.display="block";
 }
 
@@ -262,21 +282,25 @@ $("prompt").value="";
 
 window.openEditor=type=>{
 currentType=type;
-slides=[];
+
 showPage("editor");
 $("editorTitle").textContent=type+" Editor";
 $("docName").value="";
 $("wordContent").value="";
 $("saveMsg").textContent="";
+
 $("excelArea").style.display=type==="Excel"?"block":"none";
 $("pptArea").style.display=type==="PowerPoint"?"block":"none";
 $("wordContent").style.display=type==="Word"?"block":"none";
+$("wordDownload").style.display=type==="Word"?"inline-block":"none";
 
 if(type==="Excel"){
 excelData=Array.from({length:10},()=>Array(5).fill(""));
 renderExcel();
 }
+
 if(type==="PowerPoint"){
+slides=[];
 $("slideTitle").value="";
 $("slideText").value="";
 renderSlides();
@@ -289,8 +313,11 @@ function renderExcel(){
 const table=$("excelTable");
 table.innerHTML="";
 const columns=excelData[0]?.length||5;
+
 let html="<tr><th>#</th>";
-for(let c=0;c<columns;c++)html+="<th>"+String.fromCharCode(65+c)+"</th>";
+for(let c=0;c<columns;c++){
+html+="<th>"+String.fromCharCode(65+c)+"</th>";
+}
 html+="</tr>";
 table.innerHTML=html;
 
@@ -299,6 +326,7 @@ const tr=document.createElement("tr");
 const th=document.createElement("th");
 th.textContent=r+1;
 tr.appendChild(th);
+
 row.forEach((value,c)=>{
 const td=document.createElement("td");
 const input=document.createElement("input");
@@ -328,109 +356,261 @@ XLSX.utils.book_append_sheet(book,sheet,"Sheet1");
 XLSX.writeFile(book,($("docName").value||"MARYAMORA")+".xlsx");
 };
 
+// POWERPOINT FEATURES
+
 window.addSlide=()=>{
+const title=$("slideTitle").value.trim();
+const text=$("slideText").value.trim();
+
+if(!title&&!text){
+alert("Please enter slide title or content.");
+return;
+}
+
 slides.push({
-title:$("slideTitle").value||"New Slide",
-text:$("slideText").value
+title:title||"New Slide",
+text:text
 });
+
 $("slideTitle").value="";
 $("slideText").value="";
 renderSlides();
 };
 
 function renderSlides(){
-$("slidePreview").innerHTML="";
+const preview=$("slidePreview");
+preview.innerHTML="";
+
+if(slides.length===0){
+preview.textContent="No slides yet. Add your first slide above.";
+return;
+}
+
 slides.forEach((s,i)=>{
 const box=document.createElement("div");
-box.style.cssText="padding:15px;border-bottom:1px solid #ddd";
-const title=document.createElement("h3");
-title.textContent="Slide "+(i+1)+": "+s.title;
-const content=document.createElement("p");
-content.textContent=s.text;
-box.append(title,content);
-$("slidePreview").appendChild(box);
+box.className="slide-card";
+
+const heading=document.createElement("h3");
+heading.textContent="Slide "+(i+1);
+
+const title=document.createElement("input");
+title.value=s.title;
+title.placeholder="Slide title";
+title.oninput=()=>slides[i].title=title.value;
+
+const content=document.createElement("textarea");
+content.rows=4;
+content.value=s.text;
+content.placeholder="Slide content";
+content.oninput=()=>slides[i].text=content.value;
+
+const actions=document.createElement("div");
+actions.className="slide-actions";
+
+const remove=document.createElement("button");
+remove.className="small-btn";
+remove.textContent="🗑️ Delete Slide";
+remove.onclick=()=>{
+slides.splice(i,1);
+renderSlides();
+};
+
+const up=document.createElement("button");
+up.className="small-btn";
+up.textContent="↑ Move Up";
+up.disabled=i===0;
+up.onclick=()=>{
+[slides[i-1],slides[i]]=[slides[i],slides[i-1]];
+renderSlides();
+};
+
+const down=document.createElement("button");
+down.className="small-btn";
+down.textContent="↓ Move Down";
+down.disabled=i===slides.length-1;
+down.onclick=()=>{
+[slides[i+1],slides[i]]=[slides[i],slides[i+1]];
+renderSlides();
+};
+
+actions.append(remove,up,down);
+box.append(heading,title,content,actions);
+preview.appendChild(box);
 });
 }
 
 window.downloadPPT=async()=>{
-if(!slides.length)addSlide();
+try{
+if(!slides.length){
+alert("Please add at least one slide.");
+return;
+}
+
+if(typeof pptxgen==="undefined"){
+alert("PowerPoint library not loaded. Refresh the page and try again.");
+return;
+}
+
 const pptx=new pptxgen();
 pptx.layout="LAYOUT_WIDE";
-slides.forEach(s=>{
+pptx.author="MARYAMORA AI";
+pptx.subject="Presentation";
+pptx.title=$("docName").value||"MARYAMORA Presentation";
+pptx.theme={
+headFontFace:"Arial",
+bodyFontFace:"Arial",
+lang:"en-US"
+};
+
+slides.forEach((s,i)=>{
 const slide=pptx.addSlide();
 slide.background={color:"111827"};
-slide.addText(s.title,{x:0.7,y:1,w:12,h:1,fontSize:30,color:"B99AFF",bold:true});
-slide.addText(s.text,{x:0.7,y:2.3,w:11.5,h:3,fontSize:20,color:"FFFFFF"});
+
+slide.addText(s.title||"Untitled Slide",{
+x:0.7,y:0.8,w:11.8,h:1.1,
+fontSize:30,color:"B99AFF",
+bold:true,breakLine:false
 });
-await pptx.writeFile({fileName:($("docName").value||"MARYAMORA")+".pptx"});
+
+slide.addText(s.text||"",{
+x:0.8,y:2.2,w:11.3,h:4.3,
+fontSize:21,color:"FFFFFF",
+breakLine:false,
+valign:"top",
+fit:"shrink"
+});
+
+slide.addText("MARYAMORA AI | "+(i+1),{
+x:0.7,y:6.9,w:11.5,h:0.3,
+fontSize:10,color:"B99AFF"
+});
+});
+
+await pptx.writeFile({
+fileName:($("docName").value.trim()||"MARYAMORA")+".pptx"
+});
+
+}catch(e){
+console.error(e);
+alert("PowerPoint download failed: "+e.message);
+}
 };
 
 window.downloadWord=()=>{
 const text=$("wordContent").value;
 const blob=new Blob(["\ufeff",text],{type:"application/msword"});
 const a=document.createElement("a");
-a.href=URL.createObjectURL(blob);
+const url=URL.createObjectURL(blob);
+a.href=url;
 a.download=($("docName").value||"MARYAMORA")+".doc";
 a.click();
-URL.revokeObjectURL(a.href);
+setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+
+// SAVE DOCUMENTS
 
 window.saveDoc=async()=>{
 const user=auth.currentUser;
 if(!user)return;
+
 const title=$("docName").value.trim();
-if(!title){$("saveMsg").textContent="Enter document name";return;}
+
+if(!title){
+$("saveMsg").textContent="Enter document name";
+return;
+}
 
 let content="";
-if(currentType==="Excel")content=JSON.stringify(excelData);
-else if(currentType==="PowerPoint")content=JSON.stringify(slides);
-else content=$("wordContent").value;
+
+if(currentType==="Excel"){
+content=JSON.stringify(excelData);
+}else if(currentType==="PowerPoint"){
+content=JSON.stringify(slides);
+}else{
+content=$("wordContent").value;
+}
 
 try{
 await addDoc(collection(db,"users",user.uid,"documents"),{
-title,content,type:currentType,createdAt:Date.now()
+title,
+content,
+type:currentType,
+createdAt:Date.now()
 });
+
 $("saveMsg").textContent="Saved successfully!";
-loadDocs();
-}catch(e){$("saveMsg").textContent=e.message}
+}catch(e){
+$("saveMsg").textContent=e.message;
+}
 };
+
+// MY DOCUMENTS
 
 window.loadDocs=async()=>{
 const user=auth.currentUser;
 if(!user)return;
+
 showPage("docs");
 $("docList").textContent="Loading...";
+
 try{
-const q=query(collection(db,"users",user.uid,"documents"),orderBy("createdAt","desc"));
+const q=query(
+collection(db,"users",user.uid,"documents"),
+orderBy("createdAt","desc")
+);
+
 const result=await getDocs(q);
 $("docList").innerHTML="";
-if(result.empty){$("docList").textContent="No documents saved.";return;}
+
+if(result.empty){
+$("docList").textContent="No documents saved.";
+return;
+}
 
 result.forEach(item=>{
 const d=item.data();
+
 const row=document.createElement("div");
 row.className="saved";
+
 const name=document.createElement("span");
 name.textContent=d.type+" - "+d.title+" ";
+
 const open=document.createElement("button");
 open.textContent="Open";
+
 open.onclick=()=>{
 openEditor(d.type);
 $("docName").value=d.title||"";
-if(d.type==="Word")$("wordContent").value=d.content||"";
-if(d.type==="Excel"){
-try{excelData=JSON.parse(d.content);renderExcel()}catch(e){}
+
+if(d.type==="Word"){
+$("wordContent").value=d.content||"";
 }
+
+if(d.type==="Excel"){
+try{
+excelData=JSON.parse(d.content);
+renderExcel();
+}catch(e){}
+}
+
 if(d.type==="PowerPoint"){
-try{slides=JSON.parse(d.content);renderSlides()}catch(e){}
+try{
+slides=JSON.parse(d.content);
+renderSlides();
+}catch(e){}
 }
 };
+
 row.append(name,open);
 $("docList").appendChild(row);
 });
-}catch(e){$("docList").textContent=e.message}
-};
-</script>
 
+}catch(e){
+$("docList").textContent=e.message;
+}
+};
+
+</script>
 </body>
 </html>
