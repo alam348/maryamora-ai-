@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,128 +7,130 @@
 <title>MARYAMORA AI</title>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b0b16;color:white;font-family:Arial}
-button{cursor:pointer}
-#loginPage{max-width:420px;margin:65px auto;padding:25px;background:#171729;border:1px solid #39334d;border-radius:16px}
-#loginPage h1{color:#b99aff;text-align:center}
-#loginPage input,.editor input,.editor textarea{width:100%;padding:13px;margin:8px 0;background:#0b0b16;color:white;border:1px solid #48405d;border-radius:9px}
-#loginPage button,.editor button{width:100%;padding:12px;margin-top:9px;background:#8655ed;color:white;border:0;border-radius:9px}
+body{margin:0;background:#090d1b;color:white;font-family:Arial}
+button{cursor:pointer;border:0;border-radius:9px;padding:12px;background:#8655ed;color:white;margin:5px}
+input,textarea{width:100%;padding:13px;margin:7px 0;background:#101426;color:white;border:1px solid #39334d;border-radius:9px}
+#login{max-width:420px;margin:65px auto;padding:25px;background:#171729;border-radius:16px}
+#login h1{text-align:center;color:#b99aff}
 #app{display:none}
-.app{display:flex;min-height:100vh}
-.sidebar{width:245px;background:#11111f;padding:18px;display:flex;flex-direction:column;gap:12px}
-.logo{font-size:22px;font-weight:bold;color:#b99aff;margin-bottom:15px}
-.btn{padding:12px;border:1px solid #39334d;border-radius:10px;background:#1c1b2d;color:white;text-align:left}
-.main{flex:1;min-width:0}
-.top{padding:17px;border-bottom:1px solid #242235;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.top strong{color:#c2a3ff}
-.content{padding:25px 16px;max-width:850px;margin:auto}
-.welcome{text-align:center}
-.welcome h1{font-size:32px}
-.welcome h1 span{color:#b99aff}
-.subtitle{color:#aaa;line-height:1.6}
-.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:25px 0}
-.tool{background:#171729;border:1px solid #302b45;border-radius:13px;padding:17px 8px;text-align:center;color:white}
-.tool b{display:block;margin-bottom:7px;color:#c5a6ff}
-.tool small{color:#aaa}
-.chat-area{max-width:760px;margin:15px auto}
-.messages{display:flex;flex-direction:column;gap:12px;margin-bottom:15px}
-.message{padding:13px 16px;border-radius:14px;max-width:90%;line-height:1.5;white-space:pre-wrap}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#11111f;padding:16px}
+.sidebar button{width:100%;text-align:left;background:#1c1b2d;margin:5px 0}
+.logo{font-size:22px;color:#b99aff;font-weight:bold;margin:15px 0}
+main{flex:1;min-width:0}
+header{padding:18px;border-bottom:1px solid #333}
+.content{max-width:950px;margin:auto;padding:22px}
+.hero{text-align:center;padding:35px 10px}
+.hero h1{font-size:35px}
+.purple{color:#b99aff}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:25px 0}
+.card{background:#191e35;border:1px solid #39334d;padding:20px;border-radius:13px;cursor:pointer}
+.card b{display:block;color:#c5a6ff;margin-bottom:8px}
+.panel{background:#171729;border-radius:14px;padding:18px;margin:18px 0}
+#editor{display:none}
+#messages{display:flex;flex-direction:column;gap:10px;margin:15px 0}
+.message{padding:13px;border-radius:12px;max-width:90%;white-space:pre-wrap}
 .user{background:#38275b;align-self:flex-end}
 .ai{background:#191927;align-self:flex-start}
-.composer{background:#191927;border:1px solid #48405d;border-radius:15px;padding:12px}
-.composer textarea{width:100%;background:transparent;border:0;outline:none;color:white;min-height:55px;font-size:16px}
-.controls{display:flex;justify-content:space-between;gap:8px}
-.controls button{background:#302747;color:white;border:0;padding:10px;border-radius:9px}
-#editorArea{display:none;background:#171729;padding:18px;border-radius:14px;margin:20px 0}
-#editorArea textarea{min-height:250px;resize:vertical}
-#excelArea{display:none;margin-top:15px}
-#excelTable{border-collapse:collapse;min-width:600px;width:100%;color:white}
-#excelTable th,#excelTable td{border:1px solid #625779;padding:0}
-#excelTable th{background:#302747;padding:10px}
-#excelTable input{width:100%;min-width:75px;padding:10px;background:#0b0b16;color:white;border:0;outline:none}
-.excelButtons{display:flex;gap:8px;flex-wrap:wrap}
-.excelButtons button{width:auto;padding:10px}
-#savedList{margin-top:20px}
-.savedItem{padding:12px;margin:8px 0;background:#191927;border-radius:9px;display:flex;justify-content:space-between;gap:8px}
-.savedItem button{background:#302747;color:white;border:0;padding:8px;border-radius:7px}
-.footer{text-align:center;color:#777;font-size:11px;padding:15px}
+table{border-collapse:collapse;width:100%;min-width:500px}
+td,th{border:1px solid #625779;padding:0}
+td input{border:0;margin:0;min-width:80px}
+.saved{padding:12px;background:#191927;margin:8px 0;border-radius:9px}
+#slidePreview{background:white;color:#222;padding:25px;min-height:180px;border-radius:10px}
 @media(max-width:700px){
-.app{display:block}
+.layout{display:block}
 .sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}
 .logo{grid-column:span 2}
-.main{width:100%}
-.tools{grid-template-columns:repeat(2,1fr)}
-.welcome h1{font-size:27px}
-.top{flex-wrap:wrap}
+.cards{grid-template-columns:repeat(2,1fr)}
+.hero h1{font-size:27px}
 }
 </style>
 </head>
+
 <body>
 
-<div id="loginPage">
+<div id="login">
 <h1>✨ MARYAMORA AI</h1>
-<p style="text-align:center;color:#aaa">Login to your account</p>
+<p style="text-align:center;color:#aaa">Create your account or login</p>
 <input id="email" type="email" placeholder="Email address">
 <input id="password" type="password" placeholder="Password">
-<button onclick="registerUser()">Create Account</button>
-<button onclick="loginUser()">Login</button>
-<button onclick="googleLogin()">Continue with Google</button>
-<p id="authMessage" style="color:#ffaaaa;text-align:center"></p>
+<button style="width:100%" onclick="register()">Create Account</button>
+<button style="width:100%" onclick="loginUser()">Login</button>
+<button style="width:100%" onclick="googleLogin()">Continue with Google</button>
+<p id="authMsg"></p>
 </div>
 
 <div id="app">
-<div class="app">
+<div class="layout">
+
 <aside class="sidebar">
 <div class="logo">✨ MARYAMORA AI</div>
-<button class="btn" onclick="newChat()">＋ New Chat</button>
-<button class="btn" onclick="chooseTool('AI Chat')">💬 AI Chat</button>
-<button class="btn" onclick="chooseTool('AI Image')">🎨 AI Image</button>
-<button class="btn" onclick="chooseTool('AI Writing')">✍️ AI Writing</button>
-<button class="btn" onclick="chooseTool('AI PDF')">📄 AI PDF</button>
-<button class="btn" onclick="chooseTool('AI Translator')">🌐 Translator</button>
-<button class="btn" onclick="chooseTool('AI Code')">💻 AI Code</button>
-<hr style="width:100%;border-color:#39334d">
-<button class="btn" onclick="openEditor('Word')">📝 New Word Document</button>
-<button class="btn" onclick="openEditor('Excel')">📊 New Excel Document</button>
-<button class="btn" onclick="openEditor('PowerPoint')">📽️ New Presentation</button>
-<button class="btn" onclick="loadDocuments()">📁 My Documents</button>
-<button class="btn" onclick="logoutUser()">Logout</button>
+<button onclick="home()">🏠 Home</button>
+<button onclick="newChat()">＋ New Chat</button>
+<button onclick="tool('AI Chat')">💬 AI Chat</button>
+<button onclick="tool('AI Image')">🎨 AI Image</button>
+<button onclick="tool('AI Writing')">✍️ AI Writing</button>
+<button onclick="tool('AI PDF')">📄 AI PDF</button>
+<button onclick="tool('Translator')">🌐 Translator</button>
+<button onclick="tool('AI Code')">💻 AI Code</button>
+<button onclick="openEditor('Word')">📝 Word</button>
+<button onclick="openEditor('Excel')">📊 Excel</button>
+<button onclick="openEditor('PowerPoint')">📽️ PowerPoint</button>
+<button onclick="loadDocs()">📁 My Documents</button>
+<button onclick="logout()">🚪 Logout</button>
 </aside>
 
-<main class="main">
-<header class="top">
-<strong>MARYAMORA AI</strong>
-<span id="userEmail" style="font-size:12px;color:#aaa"></span>
+<main>
+<header>
+<strong class="purple">MARYAMORA AI</strong>
+<span id="userEmail" style="float:right;font-size:12px"></span>
 </header>
 
-<section class="content">
-<div class="welcome" id="welcome">
-<h1>Welcome to <span>MARYAMORA AI</span></h1>
-<p class="subtitle">Your world of Artificial Intelligence.<br>Ask anything. Create anything. Imagine everything.</p>
-<div class="tools">
-<div class="tool" onclick="chooseTool('AI Chat')"><b>💬 AI Chat</b><small>Ask anything</small></div>
-<div class="tool" onclick="chooseTool('AI Image')"><b>🎨 AI Image</b><small>Create images</small></div>
-<div class="tool" onclick="chooseTool('AI Writing')"><b>✍️ AI Writing</b><small>Write anything</small></div>
-<div class="tool" onclick="chooseTool('AI PDF')"><b>📄 AI PDF</b><small>PDF tools</small></div>
-<div class="tool" onclick="chooseTool('Translator')"><b>🌐 Translator</b><small>Translate languages</small></div>
-<div class="tool" onclick="chooseTool('AI Code')"><b>💻 AI Code</b><small>Coding help</small></div>
-</div>
+<div class="content">
+
+<section id="homePage">
+<div class="hero">
+<h1>Welcome to <span class="purple">MARYAMORA AI</span></h1>
+<p>Your World of Artificial Intelligence</p>
+<p style="color:#aaa">Create Beyond Imagination.</p>
 </div>
 
-<div id="editorArea" class="editor">
-<h2 id="editorTitle">My Document</h2>
-<input id="docTitle" placeholder="Document name">
+<div class="cards">
+<div class="card" onclick="tool('AI Chat')"><b>💬 AI Chat</b>Smart Assistant</div>
+<div class="card" onclick="tool('AI Image')"><b>🎨 AI Image</b>Image Creation</div>
+<div class="card" onclick="tool('AI Writing')"><b>✍️ AI Writing</b>Writing Assistant</div>
+<div class="card" onclick="tool('AI PDF')"><b>📄 AI PDF</b>PDF Assistant</div>
+<div class="card" onclick="tool('Translator')"><b>🌐 Translator</b>Language Translation</div>
+<div class="card" onclick="tool('AI Code')"><b>💻 AI Code</b>Coding Assistant</div>
+<div class="card" onclick="openEditor('Word')"><b>📝 Word</b>Documents</div>
+<div class="card" onclick="openEditor('Excel')"><b>📊 Excel</b>Spreadsheets</div>
+<div class="card" onclick="openEditor('PowerPoint')"><b>📽️ PowerPoint</b>Presentations</div>
+</div>
+</section>
 
-<textarea id="docContent" placeholder="Start writing here..."></textarea>
+<section id="chatPage" style="display:none">
+<div class="panel">
+<h2 id="toolTitle">AI Chat</h2>
+<div id="messages"></div>
+<textarea id="prompt" rows="3" placeholder="Write your message..."></textarea>
+<button onclick="sendMessage()">Send ↑</button>
+</div>
+</section>
 
-<div id="excelArea">
-<h3>📊 MARYAMORA Excel Editor</h3>
-<div class="excelButtons">
-<button onclick="addExcelRow()">+ Add Row</button>
-<button onclick="addExcelColumn()">+ Add Column</button>
+<section id="editor" class="panel">
+<h2 id="editorTitle">New Document</h2>
+<input id="docName" placeholder="Document name">
+
+<textarea id="wordContent" rows="12" placeholder="Start writing your document..."></textarea>
+
+<div id="excelArea" style="display:none">
+<div>
+<button onclick="addRow()">+ Add Row</button>
+<button onclick="addColumn()">+ Add Column</button>
 <button onclick="downloadExcel()">Download Excel</button>
 </div>
 <div style="overflow:auto;margin-top:15px">
@@ -135,293 +138,299 @@ button{cursor:pointer}
 </div>
 </div>
 
-<button onclick="saveDocument()">Save to My Account</button>
+<div id="pptArea" style="display:none">
+<input id="slideTitle" placeholder="Slide title">
+<textarea id="slideText" rows="5" placeholder="Slide content"></textarea>
+<button onclick="addSlide()">+ Add Slide</button>
+<button onclick="downloadPPT()">Download PowerPoint</button>
+<div id="slidePreview"></div>
+</div>
+
+<button onclick="saveDoc()">Save to My Account</button>
+<button onclick="downloadWord()">Download Document</button>
 <button onclick="closeEditor()" style="background:#39334d">Close</button>
-<p id="saveMessage" style="color:#b99aff"></p>
-</div>
-
-<div id="savedList"></div>
-
-<div class="chat-area">
-<div class="messages" id="messages"></div>
-<div class="composer">
-<textarea id="prompt" placeholder="Message MARYAMORA AI..." rows="2"></textarea>
-<div class="controls">
-<button onclick="sendMessage()">Send ↑</button>
-</div>
-</div>
-</div>
+<p id="saveMsg" class="purple"></p>
 </section>
-<div class="footer">MARYAMORA AI can make mistakes. Check important information.</div>
+
+<section id="docs" class="panel" style="display:none">
+<h2>📁 My Documents</h2>
+<div id="docList"></div>
+</section>
+
+</div>
 </main>
 </div>
 </div>
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
 import {
 getAuth,onAuthStateChanged,createUserWithEmailAndPassword,
-signInWithEmailAndPassword,GoogleAuthProvider,signInWithPopup,signOut
+signInWithEmailAndPassword,GoogleAuthProvider,
+signInWithPopup,signOut
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
 import {
-getFirestore,collection,addDoc,getDocs,query,orderBy
+getFirestore,collection,addDoc,getDocs,
+query,orderBy,doc,getDoc
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-const firebaseConfig = {
- apiKey: "AIzaSyBv_-7fSikOOdimXPe5EG6I-wny5LmT3KQ",
- authDomain: "maryam-ai-tools.firebaseapp.com",
- projectId: "maryam-ai-tools",
- storageBucket: "maryam-ai-tools.firebasestorage.app",
- messagingSenderId: "634679365227",
- appId: "1:634679365227:web:2d6cd3454d85ee00202b2e"
+const config={
+apiKey:"AIzaSyBv_-7fSikOOdimXPe5EG6I-wny5LmT3KQ",
+authDomain:"maryam-ai-tools.firebaseapp.com",
+projectId:"maryam-ai-tools",
+storageBucket:"maryam-ai-tools.firebasestorage.app",
+messagingSenderId:"634679365227",
+appId:"1:634679365227:web:2d6cd3454d85ee00202b2e"
 };
 
-const appFirebase=initializeApp(firebaseConfig);
-const auth=getAuth(appFirebase);
-const db=getFirestore(appFirebase);
+const firebase=initializeApp(config);
+const auth=getAuth(firebase);
+const db=getFirestore(firebase);
 const provider=new GoogleAuthProvider();
 
 const $=id=>document.getElementById(id);
 let currentType="Word";
-let excelData=[];
+let excelData=Array.from({length:10},()=>Array(5).fill(""));
+let slides=[];
 
-window.registerUser=async()=>{
- try{
-  await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);
-  $("authMessage").textContent="Account created!";
- }catch(e){$("authMessage").textContent=e.message;}
+window.register=async()=>{
+try{
+await createUserWithEmailAndPassword(auth,$("email").value,$("password").value);
+}catch(e){$("authMsg").textContent=e.message}
 };
 
 window.loginUser=async()=>{
- try{
-  await signInWithEmailAndPassword(auth,$("email").value,$("password").value);
- }catch(e){$("authMessage").textContent=e.message;}
+try{
+await signInWithEmailAndPassword(auth,$("email").value,$("password").value);
+}catch(e){$("authMsg").textContent=e.message}
 };
 
 window.googleLogin=async()=>{
- try{await signInWithPopup(auth,provider);}
- catch(e){$("authMessage").textContent=e.message;}
+try{await signInWithPopup(auth,provider)}
+catch(e){$("authMsg").textContent=e.message}
 };
 
-window.logoutUser=()=>signOut(auth);
+window.logout=()=>signOut(auth);
 
 onAuthStateChanged(auth,user=>{
- $("loginPage").style.display=user?"none":"block";
- $("app").style.display=user?"block":"none";
- if(user){
-  $("userEmail").textContent=user.email||"Signed in";
-  loadDocuments();
- }
+$("login").style.display=user?"none":"block";
+$("app").style.display=user?"block":"none";
+if(user){
+$("userEmail").textContent=user.email;
+loadDocs();
+}
 });
 
-function renderExcel(data){
- excelData=data;
- const table=$("excelTable");
- table.innerHTML="";
- const columns=Math.max(1,...data.map(row=>row.length));
- const head=document.createElement("tr");
- const corner=document.createElement("th");
- corner.textContent="#";
- head.appendChild(corner);
-
- for(let c=0;c<columns;c++){
-  const th=document.createElement("th");
-  th.textContent=String.fromCharCode(65+c);
-  head.appendChild(th);
- }
- table.appendChild(head);
-
- data.forEach((row,r)=>{
-  const tr=document.createElement("tr");
-  const th=document.createElement("th");
-  th.textContent=r+1;
-  tr.appendChild(th);
-
-  for(let c=0;c<columns;c++){
-   const td=document.createElement("td");
-   const input=document.createElement("input");
-   input.value=row[c]??"";
-   input.setAttribute("aria-label","Cell "+(r+1)+" "+(c+1));
-   input.oninput=()=>{excelData[r][c]=input.value;};
-   td.appendChild(input);
-   tr.appendChild(td);
-  }
-  table.appendChild(tr);
- });
+function showPage(page){
+["homePage","chatPage","editor","docs"].forEach(id=>$(id).style.display="none");
+$(page).style.display="block";
 }
 
-function readExcel(){
- const rows=[];
- $("excelTable").querySelectorAll("tr").forEach((tr,index)=>{
-  if(index===0)return;
-  const cells=[];
-  tr.querySelectorAll("input").forEach(input=>cells.push(input.value));
-  rows.push(cells);
- });
- return rows;
-}
+window.home=()=>showPage("homePage");
 
-window.addExcelRow=()=>{
- const data=readExcel();
- data.push(Array(data[0]?.length||5).fill(""));
- renderExcel(data);
-};
-
-window.addExcelColumn=()=>{
- const data=readExcel();
- data.forEach(row=>row.push(""));
- renderExcel(data);
-};
-
-window.downloadExcel=()=>{
- const data=readExcel();
- if(!window.XLSX){
-  alert("Excel library not loaded. Please refresh the page.");
-  return;
- }
- const sheet=window.XLSX.utils.aoa_to_sheet(data);
- const book=window.XLSX.utils.book_new();
- window.XLSX.utils.book_append_sheet(book,sheet,"Sheet1");
- window.XLSX.writeFile(book,( $("docTitle").value.trim()||"MARYAMORA" )+".xlsx");
-};
-
-window.openEditor=(type)=>{
- currentType=type;
- $("editorArea").style.display="block";
- $("editorTitle").textContent="New "+type+" Document";
- $("docTitle").value="";
- $("docContent").value="";
- $("saveMessage").textContent="";
-
- if(type==="Excel"){
-  $("docContent").style.display="none";
-  $("excelArea").style.display="block";
-  renderExcel(Array.from({length:10},()=>Array(5).fill("")));
- }else{
-  $("docContent").style.display="block";
-  $("excelArea").style.display="none";
- }
- $("editorArea").scrollIntoView({behavior:"smooth"});
-};
-
-window.closeEditor=()=>{
- $("editorArea").style.display="none";
-};
-
-window.saveDocument=async()=>{
- const user=auth.currentUser;
- if(!user)return;
-
- const title=$("docTitle").value.trim();
- if(!title){
-  $("saveMessage").textContent="Please enter a document name.";
-  return;
- }
-
- const content=currentType==="Excel"
-  ?JSON.stringify(readExcel())
-  :$("docContent").value;
-
- try{
-  await addDoc(collection(db,"users",user.uid,"documents"),{
-   title,content,type:currentType,createdAt:Date.now()
-  });
-  $("saveMessage").textContent="Saved successfully!";
-  loadDocuments();
- }catch(e){
-  $("saveMessage").textContent="Save error: "+e.message;
- }
-};
-
-window.loadDocuments=async()=>{
- const user=auth.currentUser;
- if(!user)return;
-
- $("savedList").innerHTML="<h3>📁 My Documents</h3><p>Loading...</p>";
-
- try{
-  const q=query(collection(db,"users",user.uid,"documents"),orderBy("createdAt","desc"));
-  const result=await getDocs(q);
-  $("savedList").innerHTML="<h3>📁 My Documents</h3>";
-
-  if(result.empty){
-   $("savedList").innerHTML+="<p style='color:#aaa'>No saved documents yet.</p>";
-   return;
-  }
-
-  result.forEach(item=>{
-   const d=item.data();
-   const row=document.createElement("div");
-   row.className="savedItem";
-
-   const name=document.createElement("span");
-   name.textContent=(d.type||"Document")+" - "+(d.title||"Untitled");
-
-   const open=document.createElement("button");
-   open.textContent="Open";
-
-   open.onclick=()=>{
-    currentType=d.type||"Word";
-    $("editorArea").style.display="block";
-    $("editorTitle").textContent=currentType+" Document";
-    $("docTitle").value=d.title||"";
-    $("saveMessage").textContent="";
-
-    if(currentType==="Excel"){
-     $("docContent").style.display="none";
-     $("excelArea").style.display="block";
-     try{
-      renderExcel(JSON.parse(d.content||"[[]]"));
-     }catch(e){
-      renderExcel(Array.from({length:10},()=>Array(5).fill("")));
-     }
-    }else{
-     $("docContent").style.display="block";
-     $("excelArea").style.display="none";
-     $("docContent").value=d.content||"";
-    }
-
-    $("editorArea").scrollIntoView({behavior:"smooth"});
-   };
-
-   row.append(name,open);
-   $("savedList").appendChild(row);
-  });
-
- }catch(e){
-  $("savedList").innerHTML="<p>Could not load documents: "+e.message+"</p>";
- }
+window.tool=name=>{
+showPage("chatPage");
+$("toolTitle").textContent=name;
+$("prompt").value=name==="AI Chat"?"":"Help me with "+name+": ";
 };
 
 window.newChat=()=>{
- $("messages").innerHTML="";
- $("welcome").style.display="block";
- $("prompt").value="";
-};
-
-window.chooseTool=(name)=>{
- $("prompt").value=name==="AI Chat"?"":"I want to use "+name+". ";
- $("prompt").focus();
+$("messages").innerHTML="";
+$("prompt").value="";
+showPage("chatPage");
+$("toolTitle").textContent="AI Chat";
 };
 
 window.sendMessage=()=>{
- const value=$("prompt").value.trim();
- if(!value)return;
+const value=$("prompt").value.trim();
+if(!value)return;
 
- $("welcome").style.display="none";
+const user=document.createElement("div");
+user.className="message user";
+user.textContent=value;
+$("messages").appendChild(user);
 
- const u=document.createElement("div");
- u.className="message user";
- u.textContent=value;
- $("messages").appendChild(u);
+const answer=document.createElement("div");
+answer.className="message ai";
+answer.textContent="Your message has been received. Connect a secure AI backend to enable real AI responses.";
+$("messages").appendChild(answer);
 
- const a=document.createElement("div");
- a.className="message ai";
- a.textContent="Your message has been received. The AI service is not connected yet. A secure AI backend is needed for real AI answers.";
- $("messages").appendChild(a);
+$("prompt").value="";
+};
 
- $("prompt").value="";
+window.openEditor=type=>{
+currentType=type;
+slides=[];
+showPage("editor");
+$("editorTitle").textContent=type+" Editor";
+$("docName").value="";
+$("wordContent").value="";
+$("saveMsg").textContent="";
+$("excelArea").style.display=type==="Excel"?"block":"none";
+$("pptArea").style.display=type==="PowerPoint"?"block":"none";
+$("wordContent").style.display=type==="Word"?"block":"none";
+
+if(type==="Excel"){
+excelData=Array.from({length:10},()=>Array(5).fill(""));
+renderExcel();
+}
+if(type==="PowerPoint"){
+$("slideTitle").value="";
+$("slideText").value="";
+renderSlides();
+}
+};
+
+window.closeEditor=()=>home();
+
+function renderExcel(){
+const table=$("excelTable");
+table.innerHTML="";
+const columns=excelData[0]?.length||5;
+let html="<tr><th>#</th>";
+for(let c=0;c<columns;c++)html+="<th>"+String.fromCharCode(65+c)+"</th>";
+html+="</tr>";
+table.innerHTML=html;
+
+excelData.forEach((row,r)=>{
+const tr=document.createElement("tr");
+const th=document.createElement("th");
+th.textContent=r+1;
+tr.appendChild(th);
+row.forEach((value,c)=>{
+const td=document.createElement("td");
+const input=document.createElement("input");
+input.value=value;
+input.oninput=()=>excelData[r][c]=input.value;
+td.appendChild(input);
+tr.appendChild(td);
+});
+table.appendChild(tr);
+});
+}
+
+window.addRow=()=>{
+excelData.push(Array(excelData[0].length).fill(""));
+renderExcel();
+};
+
+window.addColumn=()=>{
+excelData.forEach(row=>row.push(""));
+renderExcel();
+};
+
+window.downloadExcel=()=>{
+const sheet=XLSX.utils.aoa_to_sheet(excelData);
+const book=XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(book,sheet,"Sheet1");
+XLSX.writeFile(book,($("docName").value||"MARYAMORA")+".xlsx");
+};
+
+window.addSlide=()=>{
+slides.push({
+title:$("slideTitle").value||"New Slide",
+text:$("slideText").value
+});
+$("slideTitle").value="";
+$("slideText").value="";
+renderSlides();
+};
+
+function renderSlides(){
+$("slidePreview").innerHTML="";
+slides.forEach((s,i)=>{
+const box=document.createElement("div");
+box.style.cssText="padding:15px;border-bottom:1px solid #ddd";
+const title=document.createElement("h3");
+title.textContent="Slide "+(i+1)+": "+s.title;
+const content=document.createElement("p");
+content.textContent=s.text;
+box.append(title,content);
+$("slidePreview").appendChild(box);
+});
+}
+
+window.downloadPPT=async()=>{
+if(!slides.length)addSlide();
+const pptx=new pptxgen();
+pptx.layout="LAYOUT_WIDE";
+slides.forEach(s=>{
+const slide=pptx.addSlide();
+slide.background={color:"111827"};
+slide.addText(s.title,{x:0.7,y:1,w:12,h:1,fontSize:30,color:"B99AFF",bold:true});
+slide.addText(s.text,{x:0.7,y:2.3,w:11.5,h:3,fontSize:20,color:"FFFFFF"});
+});
+await pptx.writeFile({fileName:($("docName").value||"MARYAMORA")+".pptx"});
+};
+
+window.downloadWord=()=>{
+const text=$("wordContent").value;
+const blob=new Blob(["\ufeff",text],{type:"application/msword"});
+const a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download=($("docName").value||"MARYAMORA")+".doc";
+a.click();
+URL.revokeObjectURL(a.href);
+};
+
+window.saveDoc=async()=>{
+const user=auth.currentUser;
+if(!user)return;
+const title=$("docName").value.trim();
+if(!title){$("saveMsg").textContent="Enter document name";return;}
+
+let content="";
+if(currentType==="Excel")content=JSON.stringify(excelData);
+else if(currentType==="PowerPoint")content=JSON.stringify(slides);
+else content=$("wordContent").value;
+
+try{
+await addDoc(collection(db,"users",user.uid,"documents"),{
+title,content,type:currentType,createdAt:Date.now()
+});
+$("saveMsg").textContent="Saved successfully!";
+loadDocs();
+}catch(e){$("saveMsg").textContent=e.message}
+};
+
+window.loadDocs=async()=>{
+const user=auth.currentUser;
+if(!user)return;
+showPage("docs");
+$("docList").textContent="Loading...";
+try{
+const q=query(collection(db,"users",user.uid,"documents"),orderBy("createdAt","desc"));
+const result=await getDocs(q);
+$("docList").innerHTML="";
+if(result.empty){$("docList").textContent="No documents saved.";return;}
+
+result.forEach(item=>{
+const d=item.data();
+const row=document.createElement("div");
+row.className="saved";
+const name=document.createElement("span");
+name.textContent=d.type+" - "+d.title+" ";
+const open=document.createElement("button");
+open.textContent="Open";
+open.onclick=()=>{
+openEditor(d.type);
+$("docName").value=d.title||"";
+if(d.type==="Word")$("wordContent").value=d.content||"";
+if(d.type==="Excel"){
+try{excelData=JSON.parse(d.content);renderExcel()}catch(e){}
+}
+if(d.type==="PowerPoint"){
+try{slides=JSON.parse(d.content);renderSlides()}catch(e){}
+}
+};
+row.append(name,open);
+$("docList").appendChild(row);
+});
+}catch(e){$("docList").textContent=e.message}
 };
 </script>
+
 </body>
 </html>
