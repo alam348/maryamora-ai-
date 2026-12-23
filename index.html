@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,7 +14,8 @@ body{margin:0;background:#090d1b;color:white;font-family:Arial}
 button{cursor:pointer;border:0;border-radius:9px;padding:12px;background:#8655ed;color:white;margin:5px}
 button:hover{background:#a17aff}
 button:disabled{opacity:.5;cursor:not-allowed}
-input,textarea{width:100%;padding:13px;margin:7px 0;background:#101426;color:white;border:1px solid #39334d;border-radius:9px}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;background:#101426;color:white;border:1px solid #39334d;border-radius:9px}
+select option{background:#171729;color:white}
 #login{max-width:420px;margin:65px auto;padding:25px;background:#171729;border-radius:16px}
 #login h1{text-align:center;color:#b99aff}
 #app{display:none}
@@ -41,12 +43,15 @@ table{border-collapse:collapse;width:100%;min-width:500px}
 td,th{border:1px solid #625779;padding:0}
 td input{border:0;margin:0;min-width:80px}
 .saved{padding:12px;background:#191927;margin:8px 0;border-radius:9px}
-#slidePreview{background:#fff;color:#222;padding:20px;border-radius:10px;margin-top:15px}
+#slidePreview{margin-top:15px}
 .slide-card{background:#f4f0ff;color:#222;padding:15px;margin:12px 0;border-radius:9px}
 .slide-card input,.slide-card textarea{color:#222;background:white;border:1px solid #ccc}
 .slide-actions{display:flex;flex-wrap:wrap;gap:5px}
 .small-btn{padding:8px;font-size:12px}
 .office-title{color:#c5a6ff}
+.ppt-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ppt-toolbar button{width:100%;margin:3px 0}
+.slide-count{color:#b99aff;margin:12px 0}
 @media(max-width:700px){
 .layout{display:block}
 .sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr)}
@@ -54,6 +59,7 @@ td input{border:0;margin:0;min-width:80px}
 .cards{grid-template-columns:repeat(2,1fr)}
 .hero h1{font-size:27px}
 .content{padding:12px}
+.ppt-toolbar{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -149,14 +155,40 @@ td input{border:0;margin:0;min-width:80px}
 </div>
 
 <div id="pptArea" style="display:none">
-<h3 class="office-title">📽️ Presentation Editor</h3>
+<h3 class="office-title">📽️ MARYAMORA Presentation Studio</h3>
+
+<label>Presentation Theme</label>
+<select id="pptTheme" onchange="renderSlides()">
+<option value="purple">Royal Purple</option>
+<option value="blue">Ocean Blue</option>
+<option value="dark">Midnight Dark</option>
+<option value="green">Emerald Green</option>
+<option value="red">Ruby Red</option>
+<option value="white">Professional White</option>
+</select>
+
+<div class="panel">
+<h3 class="office-title">Create New Slide</h3>
 <input id="slideTitle" placeholder="Slide title">
-<textarea id="slideText" rows="5" placeholder="Slide content"></textarea>
+<textarea id="slideText" rows="5" placeholder="Write slide content..."></textarea>
+
+<div class="ppt-toolbar">
 <button onclick="addSlide()">＋ Add Slide</button>
-<button id="pptDownloadButton" onclick="downloadPPT()">⬇️ Download PowerPoint</button>
-<p id="pptStatus" class="purple"></p>
+<button onclick="addTitleSlide()">✨ Add Title Slide</button>
+</div>
+</div>
+
+<div class="slide-count" id="slideCount">Total Slides: 0</div>
+
 <h3 class="office-title">Your Slides</h3>
 <div id="slidePreview"></div>
+
+<hr style="border-color:#39334d;margin:20px 0">
+
+<button id="pptDownloadButton" onclick="downloadPPT()" style="width:100%;padding:15px">
+⬇️ Download PowerPoint (.pptx)
+</button>
+<p id="pptStatus" class="purple"></p>
 </div>
 
 <button onclick="saveDoc()">Save to My Account</button>
@@ -208,16 +240,10 @@ const $=id=>document.getElementById(id);
 let currentType="Word";
 let excelData=Array.from({length:10},()=>Array(5).fill(""));
 let slides=[];
-
-/* POWERPOINT LIBRARY LOADER WITH FALLBACK */
-
 let pptxLibraryPromise=null;
 
 function loadPptxLibrary(){
-if(window.pptxgen||window.PptxGenJS||window.pptxgenjs){
-return Promise.resolve(window.pptxgen||window.PptxGenJS||window.pptxgenjs);
-}
-
+if(window.pptxgen)return Promise.resolve(window.pptxgen);
 if(pptxLibraryPromise)return pptxLibraryPromise;
 
 pptxLibraryPromise=new Promise((resolve,reject)=>{
@@ -225,22 +251,19 @@ const sources=[
 "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
 "https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"
 ];
-
 let index=0;
 
 function tryNext(){
 if(index>=sources.length){
 pptxLibraryPromise=null;
-reject(new Error("PowerPoint library could not be loaded. Check your internet connection and refresh the page."));
+reject(new Error("PowerPoint library could not load. Check your internet."));
 return;
 }
-
 const script=document.createElement("script");
 script.src=sources[index++];
 script.onload=()=>{
-const Constructor=window.pptxgen||window.PptxGenJS||window.pptxgenjs;
-if(Constructor){
-resolve(Constructor);
+if(window.pptxgen){
+resolve(window.pptxgen);
 }else{
 script.remove();
 tryNext();
@@ -252,12 +275,12 @@ tryNext();
 };
 document.head.appendChild(script);
 }
-
 tryNext();
 });
-
 return pptxLibraryPromise;
 }
+
+/* AUTHENTICATION */
 
 window.register=async()=>{
 try{
@@ -286,6 +309,8 @@ $("userEmail").textContent=user.email;
 home();
 }
 });
+
+/* NAVIGATION */
 
 function showPage(page){
 ["homePage","chatPage","editor","docs"].forEach(id=>{
@@ -322,9 +347,10 @@ const answer=document.createElement("div");
 answer.className="message ai";
 answer.textContent="Your message has been received. Connect a secure AI backend to enable real AI responses.";
 $("messages").appendChild(answer);
-
 $("prompt").value="";
 };
+
+/* OFFICE EDITORS */
 
 window.openEditor=type=>{
 currentType=type;
@@ -354,6 +380,8 @@ renderSlides();
 };
 
 window.closeEditor=()=>home();
+
+/* EXCEL */
 
 function renderExcel(){
 const table=$("excelTable");
@@ -397,7 +425,7 @@ renderExcel();
 
 window.downloadExcel=()=>{
 if(typeof XLSX==="undefined"){
-alert("Excel library not loaded. Refresh the page and try again.");
+alert("Excel library not loaded. Refresh and try again.");
 return;
 }
 const sheet=XLSX.utils.aoa_to_sheet(excelData);
@@ -406,7 +434,7 @@ XLSX.utils.book_append_sheet(book,sheet,"Sheet1");
 XLSX.writeFile(book,($("docName").value.trim()||"MARYAMORA")+".xlsx");
 };
 
-/* POWERPOINT SLIDES */
+/* POWERPOINT SLIDE CREATION */
 
 window.addSlide=()=>{
 const title=$("slideTitle").value.trim();
@@ -417,31 +445,50 @@ alert("Please enter slide title or content.");
 return;
 }
 
-slides.push({
-title:title||"New Slide",
-text:text
-});
-
+slides.push({title:title||"New Slide",text:text});
 $("slideTitle").value="";
 $("slideText").value="";
 renderSlides();
 };
 
+window.addTitleSlide=()=>{
+slides.push({
+title:$("docName").value.trim()||"MARYAMORA AI",
+text:"Presentation\nCreated with MARYAMORA AI"
+});
+renderSlides();
+};
+
+const themes={
+purple:{bg:"17122B",title:"C6A4FF",text:"FFFFFF"},
+blue:{bg:"10243C",title:"61C6FF",text:"FFFFFF"},
+dark:{bg:"111827",title:"FFFFFF",text:"E5E7EB"},
+green:{bg:"10352C",title:"73E6B0",text:"FFFFFF"},
+red:{bg:"401B27",title:"FF9AAE",text:"FFFFFF"},
+white:{bg:"FFFFFF",title:"49328A",text:"292929"}
+};
+
 function renderSlides(){
 const preview=$("slidePreview");
 preview.innerHTML="";
+$("slideCount").textContent="Total Slides: "+slides.length;
 
 if(slides.length===0){
 preview.textContent="No slides yet. Add your first slide above.";
 return;
 }
 
+const theme=themes[$("pptTheme").value]||themes.purple;
+
 slides.forEach((s,i)=>{
 const box=document.createElement("div");
 box.className="slide-card";
+box.style.background="#"+theme.bg;
+box.style.color="#"+theme.text;
 
 const heading=document.createElement("h3");
 heading.textContent="Slide "+(i+1);
+heading.style.color="#"+theme.title;
 
 const title=document.createElement("input");
 title.value=s.title;
@@ -459,7 +506,7 @@ actions.className="slide-actions";
 
 const remove=document.createElement("button");
 remove.className="small-btn";
-remove.textContent="🗑️ Delete Slide";
+remove.textContent="🗑️ Delete";
 remove.onclick=()=>{
 slides.splice(i,1);
 renderSlides();
@@ -489,7 +536,7 @@ preview.appendChild(box);
 });
 }
 
-/* POWERPOINT DOWNLOAD */
+/* POWERPOINT PPTX DOWNLOAD */
 
 window.downloadPPT=async()=>{
 const button=$("pptDownloadButton");
@@ -502,8 +549,8 @@ return;
 }
 
 button.disabled=true;
-button.textContent="Loading PowerPoint...";
-status.textContent="Preparing your presentation...";
+button.textContent="Preparing PowerPoint...";
+status.textContent="Loading presentation engine...";
 
 const PptxGenJS=await loadPptxLibrary();
 const pptx=new PptxGenJS();
@@ -512,52 +559,68 @@ pptx.layout="LAYOUT_WIDE";
 pptx.author="MARYAMORA AI";
 pptx.subject="Presentation";
 pptx.title=$("docName").value.trim()||"MARYAMORA Presentation";
+
 pptx.theme={
 headFontFace:"Arial",
 bodyFontFace:"Arial",
 lang:"en-US"
 };
 
+const theme=themes[$("pptTheme").value]||themes.purple;
+
 slides.forEach((s,i)=>{
 const slide=pptx.addSlide();
-slide.background={color:"111827"};
+slide.background={color:theme.bg};
 
 slide.addText(s.title||"Untitled Slide",{
 x:0.7,y:0.8,w:11.8,h:1.1,
-fontSize:30,color:"B99AFF",
+fontFace:"Arial",
+fontSize:30,
+color:theme.title,
 bold:true,
-breakLine:false
+breakLine:false,
+fit:"shrink"
 });
 
 slide.addText(s.text||"",{
 x:0.8,y:2.2,w:11.3,h:4.3,
-fontSize:21,color:"FFFFFF",
+fontFace:"Arial",
+fontSize:21,
+color:theme.text,
 breakLine:false,
 valign:"top",
-fit:"shrink"
+fit:"shrink",
+margin:0.1,
+paraSpaceAfterPt:12
 });
 
-slide.addText("MARYAMORA AI | "+(i+1),{
+slide.addText("MARYAMORA AI | "+(i+1)+" / "+slides.length,{
 x:0.7,y:6.9,w:11.5,h:0.3,
-fontSize:10,color:"B99AFF"
+fontFace:"Arial",
+fontSize:10,
+color:theme.title
 });
 });
 
-status.textContent="Creating PowerPoint file...";
+status.textContent="Generating PPTX file...";
+
 await pptx.writeFile({
 fileName:($("docName").value.trim()||"MARYAMORA")+".pptx"
 });
 
-status.textContent="PowerPoint downloaded successfully!";
+status.textContent="✅ PowerPoint downloaded successfully!";
+
 }catch(e){
 console.error(e);
-status.textContent="Download failed.";
+status.textContent="Download failed: "+e.message;
 alert("PowerPoint download failed: "+(e.message||e));
 }finally{
 button.disabled=false;
-button.textContent="⬇️ Download PowerPoint";
+button.textContent="⬇️ Download PowerPoint (.pptx)";
 }
 };
+
+/* WORD DOWNLOAD */
 
 window.downloadWord=()=>{
 const text=$("wordContent").value;
@@ -599,7 +662,7 @@ content,
 type:currentType,
 createdAt:Date.now()
 });
-$("saveMsg").textContent="Saved successfully!";
+$("saveMsg").textContent="✅ Saved successfully!";
 }catch(e){
 $("saveMsg").textContent=e.message;
 }
