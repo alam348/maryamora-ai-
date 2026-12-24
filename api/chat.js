@@ -136,6 +136,84 @@ export default async function handler(req, res) {
     }
 
     // =================================
+    // OPENROUTER FREE AI
+    // =================================
+
+    if (provider === "openrouter") {
+      const apiKey = process.env.OPENROUTER_API_KEY;
+
+      if (!apiKey) {
+        return res.status(500).json({
+          error: "OpenRouter API key is missing in Vercel."
+        });
+      }
+
+      const selectedModel = "openrouter/free";
+
+      const messages = [
+        {
+          role: "system",
+          content: instructions
+        },
+        ...validHistory,
+        {
+          role: "user",
+          content: message
+        }
+      ];
+
+      const response = await fetch(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`,
+            "HTTP-Referer": "https://maryamora-ai.vercel.app",
+            "X-Title": "MARYAMORA AI"
+          },
+
+          body: JSON.stringify({
+            model: selectedModel,
+            messages,
+            max_tokens: 4096
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        console.error("OpenRouter API Error:", data);
+
+        return res.status(response.status).json({
+          error:
+            data.error?.message ||
+            "OpenRouter API request failed."
+        });
+      }
+
+      const answer =
+        typeof data.choices?.[0]?.message?.content === "string"
+          ? data.choices[0].message.content.trim()
+          : "";
+
+      if (!answer) {
+        return res.status(500).json({
+          error: "OpenRouter returned an empty response."
+        });
+      }
+
+      return res.status(200).json({
+        answer,
+        reply: answer,
+        provider: "openrouter",
+        model: data.model || selectedModel
+      });
+    }
+
+    // =================================
     // GEMINI AI
     // =================================
 
