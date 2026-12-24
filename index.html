@@ -160,6 +160,7 @@ td input{border:0;margin:0;min-width:80px}
 <select id="aiProvider">
 <option value="gemini">✨ Google Gemini</option>
 <option value="openai">🤖 OpenAI</option>
+<option value="openrouter">🌐 OpenRouter Free AI</option>
 </select>
 
 <div id="messages"></div>
@@ -631,7 +632,9 @@ sendButton.textContent = "Thinking...";
 $("chatStatus").textContent =
 selectedProvider==="gemini"
 ?"Google Gemini is thinking..."
-:"OpenAI is thinking...";
+:selectedProvider==="openai"
+?"OpenAI is thinking..."
+:"OpenRouter is thinking...";
 
 addChatMessage(value,"user");
 
@@ -732,9 +735,15 @@ chatHistory = chatHistory.slice(-20);
 
 }
 
+const providerName =
+selectedProvider==="gemini"
+?"Google Gemini"
+:selectedProvider==="openai"
+?"OpenAI"
+:"OpenRouter";
+
 $("chatStatus").textContent =
-"Response received from "+
-(selectedProvider==="gemini"?"Google Gemini":"OpenAI")+".";
+"Response received from "+providerName+".";
 
 $("messages").scrollTop = $("messages").scrollHeight;
 
