@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -264,17 +265,19 @@ let slides = [];
 
 
 // =====================================
-// POWERPOINT LIBRARY
+// POWERPOINT LIBRARY - UPDATED LOADER
 // =====================================
 
 let pptxLibraryPromise = null;
 
 function getPptxConstructor(){
+
 return [
 window.PptxGenJS,
 window.pptxgen,
 window.pptxgenjs
 ].find(value=>typeof value==="function");
+
 }
 
 function loadPptxLibrary(){
@@ -289,69 +292,104 @@ if(pptxLibraryPromise){
 return pptxLibraryPromise;
 }
 
+pptxLibraryPromise = (async()=>{
+
+// First try loading the library as an ES module.
+
+try{
+
+const module = await import(
+"https://esm.sh/pptxgenjs@3.12.0?bundle"
+);
+
+const Constructor =
+module.default ||
+module.PptxGenJS ||
+module.pptxgenjs;
+
+if(typeof Constructor==="function"){
+return Constructor;
+}
+
+}catch(error){
+
+console.warn("ES module PowerPoint loading failed:",error);
+
+}
+
+
+// If module loading fails, try browser CDN scripts.
+
 const sources = [
-"https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs/dist/pptxgen.bundle.js",
 "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
-"https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"
+"https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
+"https://cdn.jsdelivr.net/gh/gitbrent/PptxGenJS@3.12.0/dist/pptxgen.bundle.js"
 ];
 
-function trySource(index){
+for(const source of sources){
 
-const existing = getPptxConstructor();
+try{
 
-if(existing){
-return Promise.resolve(existing);
-}
-
-if(index>=sources.length){
-return Promise.reject(
-new Error("PowerPoint library could not load. Check internet and refresh.")
-);
-}
-
-return new Promise((resolve,reject)=>{
+const Constructor = await new Promise((resolve,reject)=>{
 
 const script = document.createElement("script");
-let finished = false;
 
-const finish = ()=>{
+const timer = setTimeout(()=>{
+script.remove();
+reject(new Error("PowerPoint loading timed out"));
+},15000);
 
-if(finished)return;
-finished = true;
+script.onload = ()=>{
 
 clearTimeout(timer);
 
-script.onload = null;
-script.onerror = null;
+const loaded = getPptxConstructor();
 
-const Constructor = getPptxConstructor();
-
-if(Constructor){
-resolve(Constructor);
-return;
-}
-
+if(loaded){
+resolve(loaded);
+}else{
 script.remove();
-
-trySource(index+1).then(resolve,reject);
+reject(new Error("PowerPoint constructor not found"));
+}
 
 };
 
-const timer = setTimeout(finish,15000);
+script.onerror = ()=>{
 
-script.onload = finish;
-script.onerror = finish;
-script.src = sources[index];
+clearTimeout(timer);
+script.remove();
+
+reject(new Error("Could not load "+source));
+
+};
+
+script.src = source;
 
 document.head.appendChild(script);
 
 });
 
+if(typeof Constructor==="function"){
+return Constructor;
 }
 
-pptxLibraryPromise = trySource(0).catch(error=>{
+}catch(error){
+
+console.warn(error);
+
+}
+
+}
+
+throw new Error(
+"PowerPoint library could not load. Check your internet connection and refresh the page."
+);
+
+})().catch(error=>{
+
 pptxLibraryPromise = null;
 throw error;
+
 });
 
 return pptxLibraryPromise;
@@ -926,7 +964,7 @@ preview.appendChild(box);
 
 
 // =====================================
-// POWERPOINT DOWNLOAD
+// POWERPOINT DOWNLOAD - UPDATED
 // =====================================
 
 window.downloadPPT = async()=>{
@@ -1080,15 +1118,15 @@ color:"B99AFF"
 });
 
 
-// Download PPTX
+// Generate and download PPTX
 
 status.textContent =
 "Generating PowerPoint file...";
 
 
 const filename =
-$("docName").value.trim()||
-"MARYAMORA";
+($("docName").value.trim()||"MARYAMORA")
+.replace(/[\\/:*?"<>|]/g,"_");
 
 
 await pptx.writeFile({
@@ -1103,6 +1141,8 @@ status.textContent =
 
 
 }catch(e){
+
+console.error("PowerPoint error:",e);
 
 status.textContent =
 "❌ Download failed: "+(e.message||e);
