@@ -70,7 +70,7 @@ export default async function handler(req, res) {
         });
       }
 
-      const selectedModel = "gpt-6-luna";
+      const selectedModel = "gpt-4.1-mini";
 
       const input = [
         ...validHistory,
