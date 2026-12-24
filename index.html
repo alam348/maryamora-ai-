@@ -8,6 +8,9 @@
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
+<!-- POWERPOINT LIBRARY: LOAD BEFORE FIREBASE MODULE -->
+<script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#090d1b;color:white;font-family:Arial,sans-serif}
@@ -265,18 +268,17 @@ let slides = [];
 
 
 // =====================================
-// POWERPOINT LIBRARY - UPDATED LOADER
+// POWERPOINT LIBRARY LOADER - FIXED
 // =====================================
 
 let pptxLibraryPromise = null;
 
 function getPptxConstructor(){
 
-return [
-window.PptxGenJS,
-window.pptxgen,
-window.pptxgenjs
-].find(value=>typeof value==="function");
+return window.PptxGenJS ||
+window.pptxgen ||
+window.pptxgenjs ||
+null;
 
 }
 
@@ -284,7 +286,7 @@ function loadPptxLibrary(){
 
 const ready = getPptxConstructor();
 
-if(ready){
+if(typeof ready==="function"){
 return Promise.resolve(ready);
 }
 
@@ -292,74 +294,77 @@ if(pptxLibraryPromise){
 return pptxLibraryPromise;
 }
 
-pptxLibraryPromise = (async()=>{
-
-// First try loading the library as an ES module.
-
-try{
-
-const module = await import(
-"https://esm.sh/pptxgenjs@3.12.0?bundle"
-);
-
-const Constructor =
-module.default ||
-module.PptxGenJS ||
-module.pptxgenjs;
-
-if(typeof Constructor==="function"){
-return Constructor;
-}
-
-}catch(error){
-
-console.warn("ES module PowerPoint loading failed:",error);
-
-}
-
-
-// If module loading fails, try browser CDN scripts.
+pptxLibraryPromise = new Promise((resolve,reject)=>{
 
 const sources = [
+"https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
 "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
-"https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
-"https://cdn.jsdelivr.net/gh/gitbrent/PptxGenJS@3.12.0/dist/pptxgen.bundle.js"
+"https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"
 ];
 
-for(const source of sources){
+let index = 0;
 
-try{
+function tryNextSource(){
 
-const Constructor = await new Promise((resolve,reject)=>{
+if(index>=sources.length){
+
+pptxLibraryPromise = null;
+
+reject(new Error(
+"PowerPoint library could not load. Please check your internet connection and refresh the page."
+));
+
+return;
+
+}
+
+const source = sources[index++];
 
 const script = document.createElement("script");
 
+let finished = false;
+
 const timer = setTimeout(()=>{
+
+if(finished)return;
+
+finished = true;
 script.remove();
-reject(new Error("PowerPoint loading timed out"));
-},15000);
+tryNextSource();
+
+},20000);
 
 script.onload = ()=>{
 
+if(finished)return;
+
+finished = true;
 clearTimeout(timer);
 
-const loaded = getPptxConstructor();
+const Constructor = getPptxConstructor();
 
-if(loaded){
-resolve(loaded);
+if(typeof Constructor==="function"){
+
+resolve(Constructor);
+
 }else{
+
 script.remove();
-reject(new Error("PowerPoint constructor not found"));
+tryNextSource();
+
 }
 
 };
 
 script.onerror = ()=>{
 
+if(finished)return;
+
+finished = true;
 clearTimeout(timer);
 script.remove();
 
-reject(new Error("Could not load "+source));
+tryNextSource();
 
 };
 
@@ -367,28 +372,9 @@ script.src = source;
 
 document.head.appendChild(script);
 
-});
-
-if(typeof Constructor==="function"){
-return Constructor;
 }
 
-}catch(error){
-
-console.warn(error);
-
-}
-
-}
-
-throw new Error(
-"PowerPoint library could not load. Check your internet connection and refresh the page."
-);
-
-})().catch(error=>{
-
-pptxLibraryPromise = null;
-throw error;
+tryNextSource();
 
 });
 
@@ -964,7 +950,7 @@ preview.appendChild(box);
 
 
 // =====================================
-// POWERPOINT DOWNLOAD - UPDATED
+// POWERPOINT DOWNLOAD - FIXED
 // =====================================
 
 window.downloadPPT = async()=>{
@@ -990,11 +976,22 @@ button.textContent =
 "Preparing PowerPoint...";
 
 status.textContent =
-"Loading presentation engine...";
+"Checking PowerPoint engine...";
 
 
 const PptxConstructor =
 await loadPptxLibrary();
+
+
+if(typeof PptxConstructor!=="function"){
+
+throw new Error("PowerPoint constructor is not available.");
+
+}
+
+
+status.textContent =
+"Creating presentation...";
 
 
 const pptx =
