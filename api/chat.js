@@ -14,7 +14,7 @@ export default async function handler(req, res) {
       model
     } = req.body || {};
 
-    if (!message || typeof message !== "string") {
+    if (!message || typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
         error: "Please enter a message."
       });
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
     const instructions =
       "You are MARYAMORA AI, a helpful, friendly and intelligent assistant. Answer clearly in the same language as the user. Help with questions, writing, coding, translation, explanations and general tasks.";
 
-    // Prepare chat history
+    // PREPARE CHAT HISTORY
     const validHistory = [];
 
     if (Array.isArray(history)) {
@@ -42,22 +42,25 @@ export default async function handler(req, res) {
 
         let role = item.role;
 
-        if (role === "assistant") {
-          role = "model";
+        if (role === "model") {
+          role = "assistant";
         }
 
-        if (role !== "user" && role !== "model") {
+        if (role !== "user" && role !== "assistant") {
           return;
         }
 
         validHistory.push({
           role,
-          text
+          content: text
         });
       });
     }
 
-    // OPENAI CHAT
+    // =================================
+    // OPENAI AI
+    // =================================
+
     if (provider === "openai") {
       const apiKey = process.env.OPENAI_API_KEY;
 
@@ -67,35 +70,26 @@ export default async function handler(req, res) {
         });
       }
 
-      const allowedModels = [
-        "gpt-6-luna",
-        "gpt-6.2-sol",
-        "gpt-6.3-astra"
+      const selectedModel = "gpt-6-luna";
+
+      const input = [
+        ...validHistory,
+        {
+          role: "user",
+          content: message
+        }
       ];
-
-      const selectedModel =
-        allowedModels.includes(model)
-          ? model
-          : "gpt-6-luna";
-
-      const input = validHistory.map(item => ({
-        role: item.role === "model" ? "assistant" : "user",
-        content: item.text
-      }));
-
-      input.push({
-        role: "user",
-        content: message
-      });
 
       const response = await fetch(
         "https://api.openai.com/v1/responses",
         {
           method: "POST",
+
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${apiKey}`
           },
+
           body: JSON.stringify({
             model: selectedModel,
             instructions,
@@ -108,6 +102,8 @@ export default async function handler(req, res) {
       const data = await response.json();
 
       if (!response.ok) {
+        console.error("OpenAI API Error:", data);
+
         return res.status(response.status).json({
           error:
             data.error?.message ||
@@ -133,12 +129,16 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         answer,
+        reply: answer,
         provider: "openai",
         model: selectedModel
       });
     }
 
-    // GEMINI CHAT
+    // =================================
+    // GEMINI AI
+    // =================================
+
     if (provider !== "gemini") {
       return res.status(400).json({
         error: "Unsupported AI provider."
@@ -153,29 +153,46 @@ export default async function handler(req, res) {
       });
     }
 
+    const selectedModel = "gemini-3.5-flash-lite";
+
     const contents = validHistory.map(item => ({
-      role: item.role,
-      parts: [{ text: item.text }]
+      role: item.role === "assistant" ? "model" : "user",
+      parts: [
+        {
+          text: item.content
+        }
+      ]
     }));
 
     contents.push({
       role: "user",
-      parts: [{ text: message }]
+      parts: [
+        {
+          text: message
+        }
+      ]
     });
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=" +
-      encodeURIComponent(apiKey),
+      `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: "POST",
+
         headers: {
           "Content-Type": "application/json"
         },
+
         body: JSON.stringify({
           contents,
+
           systemInstruction: {
-            parts: [{ text: instructions }]
+            parts: [
+              {
+                text: instructions
+              }
+            ]
           },
+
           generationConfig: {
             temperature: 0.7,
             maxOutputTokens: 4096
@@ -187,6 +204,8 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok) {
+      console.error("Gemini API Error:", data);
+
       return res.status(response.status).json({
         error:
           data.error?.message ||
@@ -208,8 +227,9 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       answer,
+      reply: answer,
       provider: "gemini",
-      model: "gemini-3.5-flash-lite"
+      model: selectedModel
     });
 
   } catch (error) {
