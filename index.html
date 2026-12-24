@@ -15,7 +15,7 @@ body{margin:0;background:#090d1b;color:white;font-family:Arial,sans-serif}
 button{cursor:pointer;border:0;border-radius:9px;padding:12px;background:#8655ed;color:white;margin:5px;font-size:15px}
 button:hover{background:#a17aff}
 button:disabled{opacity:.5;cursor:not-allowed}
-input,textarea{width:100%;padding:13px;margin:7px 0;background:#101426;color:white;border:1px solid #39334d;border-radius:9px;font-size:15px}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;background:#101426;color:white;border:1px solid #39334d;border-radius:9px;font-size:15px}
 textarea{resize:vertical}
 #login{max-width:420px;margin:65px auto;padding:25px;background:#171729;border-radius:16px}
 #login h1{text-align:center;color:#b99aff}
@@ -52,6 +52,7 @@ td input{border:0;margin:0;min-width:80px}
 .slide-card input,.slide-card textarea{color:#222;background:white;border:1px solid #ccc}
 .slide-actions{display:flex;flex-wrap:wrap;gap:5px}
 .small-btn{padding:8px;font-size:12px}
+.ai-provider-label{display:block;color:#b99aff;margin-top:12px;font-weight:bold}
 @media(max-width:700px){
 .layout{display:block}
 .sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
@@ -154,6 +155,13 @@ td input{border:0;margin:0;min-width:80px}
 <section id="chatPage" style="display:none">
 <div class="panel">
 <h2 id="toolTitle" class="purple">AI Chat</h2>
+
+<label class="ai-provider-label" for="aiProvider">Choose AI Assistant</label>
+<select id="aiProvider">
+<option value="gemini">✨ Google Gemini</option>
+<option value="openai">🤖 OpenAI</option>
+</select>
+
 <div id="messages"></div>
 
 <textarea id="prompt" rows="4"
@@ -563,7 +571,7 @@ $("prompt").placeholder = "Write your message...";
 
 
 // =====================================
-// AI CHAT - GEMINI API CONNECTION
+// AI CHAT - GEMINI + OPENAI CONNECTION
 // =====================================
 
 function addChatMessage(message,type){
@@ -611,6 +619,8 @@ return;
 
 }
 
+const selectedProvider = $("aiProvider").value;
+
 isSending = true;
 
 const sendButton = $("sendButton");
@@ -618,7 +628,10 @@ const sendButton = $("sendButton");
 sendButton.disabled = true;
 sendButton.textContent = "Thinking...";
 
-$("chatStatus").textContent = "MARYAMORA AI is thinking...";
+$("chatStatus").textContent =
+selectedProvider==="gemini"
+?"Google Gemini is thinking..."
+:"OpenAI is thinking...";
 
 addChatMessage(value,"user");
 
@@ -643,7 +656,9 @@ body:JSON.stringify({
 
 message:value,
 
-history:chatHistory
+history:chatHistory,
+
+provider:selectedProvider
 
 })
 
@@ -717,7 +732,9 @@ chatHistory = chatHistory.slice(-20);
 
 }
 
-$("chatStatus").textContent = "Response received.";
+$("chatStatus").textContent =
+"Response received from "+
+(selectedProvider==="gemini"?"Google Gemini":"OpenAI")+".";
 
 $("messages").scrollTop = $("messages").scrollHeight;
 
