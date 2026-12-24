@@ -7,8 +7,6 @@
 <title>MARYAMORA AI</title>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
-<!-- POWERPOINT LIBRARY: LOAD BEFORE FIREBASE MODULE -->
 <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 
 <style>
@@ -39,10 +37,12 @@ header{padding:18px;border-bottom:1px solid #333}
 .card b{display:block;color:#c5a6ff;margin-bottom:8px}
 .panel{background:#171729;border-radius:14px;padding:18px;margin:18px 0}
 #editor{display:none}
-#messages{display:flex;flex-direction:column;gap:10px;margin:15px 0}
-.message{padding:13px;border-radius:12px;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere}
+#messages{display:flex;flex-direction:column;gap:10px;margin:15px 0;max-height:60vh;overflow-y:auto}
+.message{padding:13px;border-radius:12px;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .user{background:#38275b;align-self:flex-end}
 .ai{background:#25253b;align-self:flex-start}
+.chat-controls{display:flex;gap:8px;align-items:center}
+.chat-controls button{white-space:nowrap}
 table{border-collapse:collapse;width:100%;min-width:500px}
 td,th{border:1px solid #625779;padding:0}
 td input{border:0;margin:0;min-width:80px}
@@ -60,6 +60,7 @@ td input{border:0;margin:0;min-width:80px}
 .hero h1{font-size:27px}
 .content{padding:12px}
 #login{margin:30px 12px}
+.chat-controls{align-items:stretch}
 }
 </style>
 </head>
@@ -154,8 +155,17 @@ td input{border:0;margin:0;min-width:80px}
 <div class="panel">
 <h2 id="toolTitle" class="purple">AI Chat</h2>
 <div id="messages"></div>
-<textarea id="prompt" rows="4" placeholder="Write your message..."></textarea>
-<button onclick="sendMessage()">Send ↑</button>
+
+<textarea id="prompt" rows="4"
+placeholder="Write your message..."
+onkeydown="handleChatKey(event)"></textarea>
+
+<div class="chat-controls">
+<button id="sendButton" onclick="sendMessage()">Send ↑</button>
+<button onclick="newChat()" style="background:#39334d">＋ New Chat</button>
+</div>
+
+<p id="chatStatus" class="purple"></p>
 </div>
 </section>
 
@@ -260,15 +270,19 @@ const provider = new GoogleAuthProvider();
 const $ = id => document.getElementById(id);
 
 let currentType = "Word";
+let chatHistory = [];
+let isSending = false;
+
 let excelData = Array.from(
 {length:10},
 ()=>Array(5).fill("")
 );
+
 let slides = [];
 
 
 // =====================================
-// POWERPOINT LIBRARY LOADER - FIXED
+// POWERPOINT LIBRARY LOADER
 // =====================================
 
 let pptxLibraryPromise = null;
@@ -515,9 +529,13 @@ showPage("chatPage");
 
 $("toolTitle").textContent = name;
 
+chatHistory = [];
+
 $("messages").replaceChildren();
 
 $("prompt").value = "";
+
+$("chatStatus").textContent = "";
 
 $("prompt").placeholder =
 name==="AI Chat"
@@ -529,43 +547,201 @@ name==="AI Chat"
 
 window.newChat = ()=>{
 
+chatHistory = [];
+
 $("messages").replaceChildren();
 $("prompt").value = "";
+$("chatStatus").textContent = "";
 
 showPage("chatPage");
 
 $("toolTitle").textContent = "AI Chat";
 
+$("prompt").placeholder = "Write your message...";
+
 };
 
 
 // =====================================
-// AI CHAT INTERFACE
+// AI CHAT - GEMINI API CONNECTION
 // =====================================
 
-window.sendMessage = ()=>{
+function addChatMessage(message,type){
+
+const box = document.createElement("div");
+
+box.className = "message "+type;
+box.textContent = message;
+
+$("messages").appendChild(box);
+
+$("messages").scrollTop = $("messages").scrollHeight;
+
+return box;
+
+}
+
+
+window.handleChatKey = event=>{
+
+if(event.key==="Enter"&&!event.shiftKey){
+
+event.preventDefault();
+
+window.sendMessage();
+
+}
+
+};
+
+
+window.sendMessage = async()=>{
+
+if(isSending)return;
 
 const value = $("prompt").value.trim();
 
 if(!value)return;
 
-const user = document.createElement("div");
+if(!auth.currentUser){
 
-user.className = "message user";
-user.textContent = value;
+$("chatStatus").textContent = "Please login first.";
 
-$("messages").appendChild(user);
+return;
 
-const answer = document.createElement("div");
+}
 
-answer.className = "message ai";
+isSending = true;
 
-answer.textContent =
-"AI backend is not connected yet. Connect an AI service to enable real responses.";
+const sendButton = $("sendButton");
 
-$("messages").appendChild(answer);
+sendButton.disabled = true;
+sendButton.textContent = "Thinking...";
+
+$("chatStatus").textContent = "MARYAMORA AI is thinking...";
+
+addChatMessage(value,"user");
 
 $("prompt").value = "";
+
+const loadingMessage = addChatMessage(
+"Thinking... Please wait.",
+"ai"
+);
+
+try{
+
+const response = await fetch("/api/chat",{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+
+message:value,
+
+history:chatHistory
+
+})
+
+});
+
+
+let data;
+
+try{
+
+data = await response.json();
+
+}catch(e){
+
+throw new Error("Server returned an invalid response.");
+
+}
+
+
+if(!response.ok){
+
+throw new Error(
+data.error||
+data.message||
+"AI request failed. Please try again."
+);
+
+}
+
+
+const answer =
+data.answer||
+data.text||
+data.reply;
+
+
+if(!answer){
+
+throw new Error(
+"AI response was empty. Check your API backend."
+);
+
+}
+
+
+loadingMessage.textContent = answer;
+
+
+// Keep recent conversation for context
+
+chatHistory.push({
+
+role:"user",
+content:value
+
+});
+
+chatHistory.push({
+
+role:"assistant",
+content:answer
+
+});
+
+
+// Keep the last 20 conversation messages
+
+if(chatHistory.length>20){
+
+chatHistory = chatHistory.slice(-20);
+
+}
+
+$("chatStatus").textContent = "Response received.";
+
+$("messages").scrollTop = $("messages").scrollHeight;
+
+
+}catch(error){
+
+loadingMessage.textContent =
+"Sorry, something went wrong: "+error.message;
+
+$("chatStatus").textContent =
+"Please check your AI backend and try again.";
+
+console.error("MARYAMORA AI Chat error:",error);
+
+}finally{
+
+isSending = false;
+
+sendButton.disabled = false;
+sendButton.textContent = "Send ↑";
+
+$("prompt").focus();
+
+}
 
 };
 
@@ -950,7 +1126,7 @@ preview.appendChild(box);
 
 
 // =====================================
-// POWERPOINT DOWNLOAD - FIXED
+// POWERPOINT DOWNLOAD
 // =====================================
 
 window.downloadPPT = async()=>{
@@ -1018,8 +1194,6 @@ lang:"en-US"
 };
 
 
-// Create each slide
-
 slides.forEach((s,i)=>{
 
 const slide =
@@ -1032,8 +1206,6 @@ color:"111827"
 
 };
 
-
-// Slide title
 
 slide.addText(
 
@@ -1059,8 +1231,6 @@ valign:"mid"
 
 );
 
-
-// Slide content
 
 if(s.text){
 
@@ -1091,8 +1261,6 @@ fit:"shrink"
 }
 
 
-// Footer
-
 slide.addText(
 
 "MARYAMORA AI | "+(i+1),
@@ -1114,8 +1282,6 @@ color:"B99AFF"
 
 });
 
-
-// Generate and download PPTX
 
 status.textContent =
 "Generating PowerPoint file...";
