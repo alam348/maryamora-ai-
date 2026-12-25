@@ -1,5 +1,4 @@
 
-
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -31,11 +30,11 @@ export default async function handler(req, res) {
       "Help with questions, writing, coding, translation, explanations and general tasks. " +
       "Be accurate, direct and avoid unnecessary repetition.";
 
-    // VALIDATE CHAT HISTORY
+    // OPTIMIZED CHAT HISTORY
     const validHistory = [];
 
     if (Array.isArray(history)) {
-      history.slice(-10).forEach(item => {
+      history.slice(-6).forEach(item => {
         if (!item) return;
 
         const content =
@@ -57,16 +56,18 @@ export default async function handler(req, res) {
         ) {
           validHistory.push({
             role,
-            content: content.slice(0, 6000)
+            content: content.slice(0, 3000)
           });
         }
       });
     }
 
+    const cleanMessage = message.trim();
+
     const messages = [
       { role: "system", content: instructions },
       ...validHistory,
-      { role: "user", content: message.trim() }
+      { role: "user", content: cleanMessage }
     ];
 
     // =====================================
@@ -96,8 +97,8 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             model: "openrouter/free",
             messages,
-            max_tokens: 1200,
-            temperature: 0.7,
+            max_tokens: 800,
+            temperature: 0.5,
             stream: true
           })
         }
@@ -294,10 +295,10 @@ export default async function handler(req, res) {
               ...validHistory,
               {
                 role: "user",
-                content: message.trim()
+                content: cleanMessage
               }
             ],
-            max_output_tokens: 1200
+            max_output_tokens: 800
           })
         }
       );
@@ -353,7 +354,7 @@ export default async function handler(req, res) {
       contents.push({
         role: "user",
         parts: [
-          { text: message.trim() }
+          { text: cleanMessage }
         ]
       });
 
@@ -373,8 +374,8 @@ export default async function handler(req, res) {
               ]
             },
             generationConfig: {
-              temperature: 0.7,
-              maxOutputTokens: 1200
+              temperature: 0.5,
+              maxOutputTokens: 800
             }
           })
         }
