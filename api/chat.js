@@ -59,7 +59,10 @@ export default async function handler(req, res) {
       { role: "user", content: message.trim() }
     ];
 
-    // OPENROUTER FREE AI
+    // =================================
+    // OPENROUTER FREE AI - STREAMING
+    // =================================
+
     if (provider === "openrouter") {
       const apiKey = process.env.OPENROUTER_API_KEY;
 
@@ -69,7 +72,7 @@ export default async function handler(req, res) {
         });
       }
 
-      const response = await fetch(
+      const upstream = await fetch(
         "https://openrouter.ai/api/v1/chat/completions",
         {
           method: "POST",
@@ -84,36 +87,136 @@ export default async function handler(req, res) {
             model: "openrouter/free",
             messages,
             max_tokens: 1200,
-            stream: false
+            stream: true
           })
         }
       );
 
-      const data = await response.json().catch(() => ({}));
+      if (!upstream.ok) {
+        const data = await upstream.json().catch(() => ({}));
 
-      if (!response.ok) {
-        return res.status(response.status).json({
+        return res.status(upstream.status).json({
           error: data.error?.message || "OpenRouter request failed."
         });
       }
 
-      const answer =
-        data.choices?.[0]?.message?.content || "";
-
-      if (!answer) {
+      if (!upstream.body) {
         return res.status(502).json({
-          error: "OpenRouter returned an empty response."
+          error: "OpenRouter streaming is not available."
         });
       }
 
-      return res.status(200).json({
-        answer,
-        reply: answer,
-        provider: "openrouter"
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no"
       });
+
+      if (res.flushHeaders) res.flushHeaders();
+
+      const reader = upstream.body.getReader();
+      const decoder = new TextDecoder();
+
+      let buffer = "";
+      let streamError = null;
+      let totalTokens = 0;
+
+      const send = data => {
+        if (!res.destroyed && !res.writableEnded) {
+          res.write(`data: ${JSON.stringify(data)}\n\n`);
+        }
+      };
+
+      const processLine = line => {
+        if (!line.startsWith("data:")) return;
+
+        const raw = line.slice(5).trim();
+
+        if (!raw || raw === "[DONE]") return;
+
+        try {
+          const data = JSON.parse(raw);
+
+          if (data.error) {
+            streamError =
+              data.error.message || "OpenRouter streaming error.";
+            return;
+          }
+
+          const token = data.choices?.[0]?.delta?.content;
+
+          if (typeof token === "string" && token) {
+            totalTokens++;
+            send({ token });
+          }
+
+        } catch (error) {
+          streamError = "Invalid data received from OpenRouter.";
+        }
+      };
+
+      try {
+        while (true) {
+          const { value, done } = await reader.read();
+
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || "";
+
+          for (const line of lines) {
+            processLine(line);
+
+            if (streamError) break;
+          }
+
+          if (streamError) break;
+        }
+
+        buffer += decoder.decode();
+
+        if (buffer.trim() && !streamError) {
+          processLine(buffer);
+        }
+
+        if (streamError) {
+          send({ error: streamError });
+        } else if (totalTokens === 0) {
+          send({
+            error: "OpenRouter returned an empty response. Please try again."
+          });
+        } else {
+          send({
+            done: true,
+            provider: "openrouter"
+          });
+        }
+
+      } catch (error) {
+        send({
+          error: error.name === "AbortError"
+            ? "OpenRouter response timed out."
+            : "Streaming interrupted. Please try again."
+        });
+
+      } finally {
+        reader.releaseLock();
+
+        if (!res.destroyed && !res.writableEnded) {
+          res.end();
+        }
+      }
+
+      return;
     }
 
+    // =================================
     // OPENAI
+    // =================================
+
     if (provider === "openai") {
       const apiKey = process.env.OPENAI_API_KEY;
 
@@ -167,7 +270,10 @@ export default async function handler(req, res) {
       });
     }
 
-    // GEMINI
+    // =================================
+    // GOOGLE GEMINI
+    // =================================
+
     if (provider === "gemini") {
       const apiKey = process.env.GEMINI_API_KEY;
 
@@ -241,6 +347,13 @@ export default async function handler(req, res) {
 
   } catch (error) {
     console.error("MARYAMORA AI Error:", error);
+
+    if (res.headersSent) {
+      if (!res.destroyed && !res.writableEnded) {
+        res.end();
+      }
+      return;
+    }
 
     return res.status(
       error.name === "AbortError" ? 504 : 500
