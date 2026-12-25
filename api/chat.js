@@ -99,7 +99,10 @@ export default async function handler(req, res) {
             messages,
             max_tokens: 800,
             temperature: 0.5,
-            stream: true
+            stream: true,
+            provider: {
+              sort: "latency"
+            }
           })
         }
       );
