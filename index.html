@@ -628,137 +628,184 @@ if(activeChatController) activeChatController.abort();
 
 window.sendMessage = async()=>{
 
-if(isSending)return;
-const value = $("prompt").value.trim();
-if(!value)return;
+  if(isSending) return;
 
-if(!auth.currentUser){
-$("chatStatus").textContent = "Please login first.";
-return;
-}
+  const value = $("prompt").value.trim();
+  if(!value) return;
 
-const selectedProvider = $("aiProvider").value;
-isSending = true;
-activeChatController = new AbortController();
+  if(!auth.currentUser){
+    $("chatStatus").textContent = "Please login first.";
+    return;
+  }
 
-const sendButton = $("sendButton");
-const stopButton = $("stopButton");
-sendButton.disabled = true;
-sendButton.textContent = "Thinking...";
-stopButton.style.display = "inline-block";
+  const selectedProvider = $("aiProvider").value;
+  isSending = true;
+  activeChatController = new AbortController();
 
-$("chatStatus").textContent =
-selectedProvider==="gemini" ? "Google Gemini is thinking..." :
-selectedProvider==="openai" ? "OpenAI is thinking..." :
-"OpenRouter Free AI is generating...";
+  const sendButton = $("sendButton");
+  const stopButton = $("stopButton");
 
-addChatMessage(value,"user");
-$("prompt").value = "";
-const loadingMessage = addChatMessage("Thinking... Please wait.","ai");
-let answer = "";
+  sendButton.disabled = true;
+  sendButton.textContent = "Thinking...";
+  stopButton.style.display = "inline-block";
 
-try{
-const response = await fetch("/api/chat",{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({
-message:value,
-history:chatHistory,
-provider:selectedProvider
-}),
-signal:activeChatController.signal
-});
+  $("chatStatus").textContent =
+    selectedProvider === "gemini" ? "Google Gemini is thinking..." :
+    selectedProvider === "openai" ? "OpenAI is thinking..." :
+    "OpenRouter Free AI is generating...";
 
-if(!response.ok){
-let errorMessage = "AI request failed. Please try again.";
-try{
-const err = await response.json();
-errorMessage = err.error || err.message || errorMessage;
-}catch(e){}
-throw new Error(errorMessage);
-}
+  addChatMessage(value, "user");
+  $("prompt").value = "";
 
-if(selectedProvider==="openrouter"){
-if(!response.body)throw new Error("Streaming is not supported by this browser.");
+  const loadingMessage = addChatMessage("Thinking... Please wait.", "ai");
+  let answer = "";
 
-const reader = response.body.getReader();
-const decoder = new TextDecoder();
-let buffer = "";
-let streamFinished = false;
+  const updateAnswer = () => {
+    loadingMessage.textContent = answer || "Thinking...";
+    $("messages").scrollTop = $("messages").scrollHeight;
+  };
 
-while(!streamFinished){
-const {value:chunk,done} = await reader.read();
-if(done)break;
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream" },
+      body: JSON.stringify({
+        message: value,
+        history: chatHistory,
+        provider: selectedProvider
+      }),
+      signal: activeChatController.signal
+    });
 
-buffer += decoder.decode(chunk,{stream:true});
-const lines = buffer.split("\n");
-buffer = lines.pop() || "";
+    const contentType = (response.headers.get("content-type") || "").toLowerCase();
 
-for(const line of lines){
-const trimmed = line.trim();
-if(!trimmed.startsWith("data:"))continue;
-const payload = trimmed.slice(5).trim();
-if(!payload || payload==="[DONE]")continue;
+    if(!response.ok){
+      let errorMessage = "AI request failed (HTTP " + response.status + ").";
+      if(contentType.includes("json")){
+        const err = await response.json().catch(() => ({}));
+        errorMessage = err.error || err.message || errorMessage;
+      } else {
+        const bodyText = await response.text().catch(() => "");
+        if(bodyText) errorMessage = bodyText.slice(0, 500);
+      }
+      throw new Error(errorMessage);
+    }
 
-let event;
-try{event=JSON.parse(payload);}catch(e){continue;}
-if(event.error)throw new Error(event.error);
+    if(selectedProvider === "openrouter" && contentType.includes("text/event-stream")){
+      if(!response.body) throw new Error("Streaming is not supported by this browser.");
 
-if(typeof event.token==="string"){
-answer += event.token;
-loadingMessage.textContent = answer;
-$("messages").scrollTop = $("messages").scrollHeight;
-}
-if(event.done){streamFinished=true;break;}
-}
-}
-}else{
-const data = await response.json();
-answer = data.answer || data.text || data.reply || "";
-if(!answer)throw new Error("AI response was empty. Check your API backend.");
-loadingMessage.textContent = answer;
-}
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let streamFinished = false;
 
-if(!answer.trim())throw new Error("AI response was empty. Check your API backend.");
+      const processSSEBlock = (block) => {
+        const lines = block.split(/\r?\n/);
+        for(const line of lines){
+          const trimmed = line.trim();
+          if(!trimmed.startsWith("data:")) continue;
 
-const listenButton = document.createElement("button");
-listenButton.type = "button";
-listenButton.className = "small-btn";
-listenButton.textContent = "🔊 Listen";
-listenButton.onclick = () => speakText(answer);
-loadingMessage.appendChild(document.createElement("br"));
-loadingMessage.appendChild(listenButton);
+          const payload = trimmed.slice(5).trim();
+          if(!payload || payload === "[DONE]") continue;
 
-if(voiceReplyEnabled) speakText(answer);
+          let event;
+          try {
+            event = JSON.parse(payload);
+          } catch(parseError) {
+            throw new Error("AI server sent an invalid streaming event.");
+          }
 
-chatHistory.push({role:"user",content:value});
-chatHistory.push({role:"assistant",content:answer});
-if(chatHistory.length>20)chatHistory=chatHistory.slice(-20);
+          if(event.error) throw new Error(event.error);
 
-const providerName =
-selectedProvider==="gemini" ? "Google Gemini" :
-selectedProvider==="openai" ? "OpenAI" : "OpenRouter Free AI";
+          if(typeof event.token === "string" && event.token){
+            answer += event.token;
+            updateAnswer();
+          }
 
-$("chatStatus").textContent = "Response received from "+providerName+".";
-$("messages").scrollTop = $("messages").scrollHeight;
+          if(event.done) streamFinished = true;
+        }
+      };
 
-}catch(error){
-if(error.name==="AbortError"){
-loadingMessage.textContent = answer || "Generation stopped.";
-$("chatStatus").textContent = "Generation stopped.";
-}else{
-loadingMessage.textContent = "Sorry, something went wrong: "+error.message;
-$("chatStatus").textContent = "Please check your AI backend and try again.";
-console.error("MARYAMORA AI Chat error:",error);
-}
-}finally{
-isSending = false;
-activeChatController = null;
-sendButton.disabled = false;
-sendButton.textContent = "Send ↑";
-stopButton.style.display = "none";
-$("prompt").focus();
-}
+      while(!streamFinished){
+        const result = await reader.read();
+        if(result.done) break;
+
+        buffer += decoder.decode(result.value, { stream: true });
+
+        let boundary;
+        while((boundary = buffer.search(/\r?\n\r?\n/)) !== -1){
+          const block = buffer.slice(0, boundary);
+          const separator = buffer.slice(boundary).match(/^\r?\n\r?\n/)[0];
+          buffer = buffer.slice(boundary + separator.length);
+          processSSEBlock(block);
+          if(streamFinished) break;
+        }
+      }
+
+      buffer += decoder.decode();
+      if(buffer.trim() && !streamFinished) processSSEBlock(buffer);
+
+      reader.releaseLock();
+
+      if(!answer.trim()){
+        throw new Error("OpenRouter returned no text. Please try again.");
+      }
+    } else {
+      // JSON fallback supports older deployments and non-streaming providers.
+      if(!contentType.includes("json")){
+        const raw = await response.text().catch(() => "");
+        throw new Error("Unexpected server response: " + (raw.slice(0, 300) || contentType || "unknown format"));
+      }
+
+      const data = await response.json();
+      answer = data.answer || data.text || data.reply || "";
+
+      if(!answer.trim()){
+        throw new Error(data.error || "AI response was empty.");
+      }
+
+      updateAnswer();
+    }
+
+    const listenButton = document.createElement("button");
+    listenButton.type = "button";
+    listenButton.className = "small-btn";
+    listenButton.textContent = "🔊 Listen";
+    listenButton.onclick = () => speakText(answer);
+
+    loadingMessage.appendChild(document.createElement("br"));
+    loadingMessage.appendChild(listenButton);
+
+    if(voiceReplyEnabled) speakText(answer);
+
+    chatHistory.push({ role: "user", content: value });
+    chatHistory.push({ role: "assistant", content: answer });
+    if(chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+
+    const providerName =
+      selectedProvider === "gemini" ? "Google Gemini" :
+      selectedProvider === "openai" ? "OpenAI" : "OpenRouter Free AI";
+
+    $("chatStatus").textContent = "Response received from " + providerName + ".";
+    $("messages").scrollTop = $("messages").scrollHeight;
+
+  } catch(error) {
+    if(error.name === "AbortError"){
+      loadingMessage.textContent = answer || "Generation stopped.";
+      $("chatStatus").textContent = "Generation stopped.";
+    } else {
+      loadingMessage.textContent = "Sorry, something went wrong: " + error.message;
+      $("chatStatus").textContent = "Chat error: " + error.message;
+      console.error("MARYAMORA AI Chat error:", error);
+    }
+  } finally {
+    isSending = false;
+    activeChatController = null;
+    sendButton.disabled = false;
+    sendButton.textContent = "Send ↑";
+    stopButton.style.display = "none";
+    $("prompt").focus();
+  }
 };
 
 
