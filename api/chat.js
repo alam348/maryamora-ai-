@@ -1,6 +1,8 @@
 
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
   }
 
@@ -29,12 +31,8 @@ export default async function handler(req, res) {
     if (Array.isArray(history)) {
       history.slice(-10).forEach(item => {
         if (!item) return;
-
-        const content =
-          item.content || item.text || item.parts?.[0]?.text || "";
-
+        const content = item.content || item.text || item.parts?.[0]?.text || "";
         let role = item.role;
-
         if (role === "model") role = "assistant";
 
         if (
@@ -42,10 +40,7 @@ export default async function handler(req, res) {
           content.trim() &&
           (role === "user" || role === "assistant")
         ) {
-          validHistory.push({
-            role,
-            content: content.slice(0, 6000)
-          });
+          validHistory.push({ role, content: content.slice(0, 6000) });
         }
       });
     }
@@ -56,8 +51,6 @@ export default async function handler(req, res) {
       { role: "user", content: message.trim() }
     ];
 
-    // OPENROUTER FREE - LIVE STREAMING
-
     if (provider === "openrouter") {
       const apiKey = process.env.OPENROUTER_API_KEY;
 
@@ -67,7 +60,7 @@ export default async function handler(req, res) {
         });
       }
 
-      const response = await fetch(
+      const upstream = await fetch(
         "https://openrouter.ai/api/v1/chat/completions",
         {
           method: "POST",
@@ -87,17 +80,16 @@ export default async function handler(req, res) {
         }
       );
 
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-
-        return res.status(response.status).json({
+      if (!upstream.ok) {
+        const data = await upstream.json().catch(() => ({}));
+        return res.status(upstream.status).json({
           error: data.error?.message || "OpenRouter request failed."
         });
       }
 
-      if (!response.body) {
+      if (!upstream.body) {
         return res.status(502).json({
-          error: "Streaming is not available."
+          error: "OpenRouter streaming is not available."
         });
       }
 
@@ -110,64 +102,86 @@ export default async function handler(req, res) {
 
       if (res.flushHeaders) res.flushHeaders();
 
-      const reader = response.body.getReader();
+      const reader = upstream.body.getReader();
       const decoder = new TextDecoder();
-      let buffer = "";
 
-      const send = (data) => {
+      let buffer = "";
+      let streamError = null;
+
+      const send = data => {
         if (!res.destroyed && !res.writableEnded) {
           res.write(`data: ${JSON.stringify(data)}\n\n`);
+        }
+      };
+
+      const processLine = line => {
+        if (!line.startsWith("data:")) return;
+
+        const raw = line.slice(5).trim();
+        if (!raw || raw === "[DONE]") return;
+
+        try {
+          const data = JSON.parse(raw);
+
+          if (data.error) {
+            streamError =
+              data.error.message || "OpenRouter streaming error.";
+            return;
+          }
+
+          const token = data.choices?.[0]?.delta?.content;
+
+          if (typeof token === "string" && token) {
+            send({ token });
+          }
+        } catch (error) {
+          streamError = "Invalid data received from OpenRouter.";
         }
       };
 
       try {
         while (true) {
           const { value, done } = await reader.read();
-
           if (done) break;
 
           buffer += decoder.decode(value, { stream: true });
 
-          const lines = buffer.split("\n");
+          const lines = buffer.split(/\r?\n/);
           buffer = lines.pop() || "";
 
           for (const line of lines) {
-            if (!line.startsWith("data:")) continue;
-
-            const raw = line.slice(5).trim();
-
-            if (!raw || raw === "[DONE]") continue;
-
-            try {
-              const data = JSON.parse(raw);
-              const token = data.choices?.[0]?.delta?.content;
-
-              if (typeof token === "string" && token) {
-                send({ token });
-              }
-            } catch (error) {
-              // Ignore incomplete SSE data
-            }
+            processLine(line);
+            if (streamError) break;
           }
+
+          if (streamError) break;
         }
 
-        send({ done: true, provider: "openrouter" });
+        buffer += decoder.decode();
+
+        if (buffer.trim() && !streamError) {
+          processLine(buffer);
+        }
+
+        if (streamError) {
+          send({ error: streamError });
+        } else {
+          send({ done: true, provider: "openrouter" });
+        }
 
       } catch (error) {
-        send({ error: "Streaming interrupted. Please try again." });
-
+        send({
+          error: error.name === "AbortError"
+            ? "OpenRouter response timed out."
+            : "Streaming interrupted. Please try again."
+        });
       } finally {
         reader.releaseLock();
-
-        if (!res.destroyed && !res.writableEnded) {
-          res.end();
-        }
+        if (!res.destroyed && !res.writableEnded) res.end();
       }
 
       return;
     }
-
-    // OPENAI
 
     if (provider === "openai") {
       const apiKey = process.env.OPENAI_API_KEY;
@@ -216,8 +230,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // GEMINI
-
     if (provider === "gemini") {
       const apiKey = process.env.GEMINI_API_KEY;
 
@@ -242,9 +254,7 @@ export default async function handler(req, res) {
         {
           method: "POST",
           signal: controller.signal,
-          headers: {
-            "Content-Type": "application/json"
-          },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             contents,
             systemInstruction: {
