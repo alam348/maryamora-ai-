@@ -6,12 +6,14 @@ export default async function handler(req, res) {
     });
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 55000);
+
   try {
     const {
       message,
       history = [],
-      provider = "gemini",
-      model
+      provider = "gemini"
     } = req.body || {};
 
     if (!message || typeof message !== "string" || !message.trim()) {
@@ -21,22 +23,25 @@ export default async function handler(req, res) {
     }
 
     const instructions =
-      "You are MARYAMORA AI, a helpful, friendly and intelligent assistant. Answer clearly in the same language as the user. Help with questions, writing, coding, translation, explanations and general tasks.";
+      "You are MARYAMORA AI, a helpful, friendly and intelligent assistant. " +
+      "Answer clearly in the same language as the user. " +
+      "Help with questions, writing, coding, translation, explanations and general tasks. " +
+      "Be direct and avoid unnecessary repetition.";
 
     // PREPARE CHAT HISTORY
     const validHistory = [];
 
     if (Array.isArray(history)) {
-      history.slice(-20).forEach(item => {
+      history.slice(-10).forEach(item => {
         if (!item) return;
 
-        const text =
+        const content =
           item.content ||
           item.text ||
           item.parts?.[0]?.text ||
           "";
 
-        if (typeof text !== "string" || !text.trim()) {
+        if (typeof content !== "string" || !content.trim()) {
           return;
         }
 
@@ -52,10 +57,18 @@ export default async function handler(req, res) {
 
         validHistory.push({
           role,
-          content: text
+          content: content.slice(0, 6000)
         });
       });
     }
+
+    const fetchOptions = {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json"
+      }
+    };
 
     // =================================
     // OPENAI AI
@@ -76,25 +89,23 @@ export default async function handler(req, res) {
         ...validHistory,
         {
           role: "user",
-          content: message
+          content: message.trim()
         }
       ];
 
       const response = await fetch(
         "https://api.openai.com/v1/responses",
         {
-          method: "POST",
-
+          ...fetchOptions,
           headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`
+            ...fetchOptions.headers,
+            Authorization: `Bearer ${apiKey}`
           },
-
           body: JSON.stringify({
             model: selectedModel,
             instructions,
             input,
-            max_output_tokens: 4096
+            max_output_tokens: 1200
           })
         }
       );
@@ -122,7 +133,7 @@ export default async function handler(req, res) {
         "";
 
       if (!answer) {
-        return res.status(500).json({
+        return res.status(502).json({
           error: "OpenAI returned an empty response."
         });
       }
@@ -158,26 +169,24 @@ export default async function handler(req, res) {
         ...validHistory,
         {
           role: "user",
-          content: message
+          content: message.trim()
         }
       ];
 
       const response = await fetch(
         "https://openrouter.ai/api/v1/chat/completions",
         {
-          method: "POST",
-
+          ...fetchOptions,
           headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${apiKey}`,
+            ...fetchOptions.headers,
+            Authorization: `Bearer ${apiKey}`,
             "HTTP-Referer": "https://maryamora-ai.vercel.app",
             "X-Title": "MARYAMORA AI"
           },
-
           body: JSON.stringify({
             model: selectedModel,
             messages,
-            max_tokens: 4096
+            max_tokens: 1200
           })
         }
       );
@@ -200,8 +209,8 @@ export default async function handler(req, res) {
           : "";
 
       if (!answer) {
-        return res.status(500).json({
-          error: "OpenRouter returned an empty response."
+        return res.status(502).json({
+          error: "OpenRouter returned an empty response. Please try again."
         });
       }
 
@@ -246,7 +255,7 @@ export default async function handler(req, res) {
       role: "user",
       parts: [
         {
-          text: message
+          text: message.trim()
         }
       ]
     });
@@ -254,15 +263,9 @@ export default async function handler(req, res) {
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel}:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
-        method: "POST",
-
-        headers: {
-          "Content-Type": "application/json"
-        },
-
+        ...fetchOptions,
         body: JSON.stringify({
           contents,
-
           systemInstruction: {
             parts: [
               {
@@ -270,10 +273,9 @@ export default async function handler(req, res) {
               }
             ]
           },
-
           generationConfig: {
             temperature: 0.7,
-            maxOutputTokens: 4096
+            maxOutputTokens: 1200
           }
         })
       }
@@ -298,7 +300,7 @@ export default async function handler(req, res) {
         .trim() || "";
 
     if (!answer) {
-      return res.status(500).json({
+      return res.status(502).json({
         error: "Gemini returned an empty response."
       });
     }
@@ -313,8 +315,17 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error("MARYAMORA AI Error:", error);
 
+    if (error.name === "AbortError") {
+      return res.status(504).json({
+        error: "AI provider took too long. Please try again."
+      });
+    }
+
     return res.status(500).json({
       error: "Server error: " + error.message
     });
+
+  } finally {
+    clearTimeout(timeout);
   }
 }
