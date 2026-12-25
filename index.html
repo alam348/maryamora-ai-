@@ -169,6 +169,21 @@ td input{border:0;margin:0;min-width:80px}
 placeholder="Write your message..."
 onkeydown="handleChatKey(event)"></textarea>
 
+<div class="chat-controls" style="flex-wrap:wrap;margin-top:6px">
+  <button id="micButton" type="button" onclick="toggleVoiceInput()">🎤 Speak</button>
+  <select id="voiceLanguage" aria-label="Voice input language" style="width:auto;flex:1;min-width:115px">
+    <option value="hi-IN">Hindi</option>
+    <option value="en-US">English</option>
+    <option value="ur-PK">Urdu</option>
+  </select>
+  <select id="voiceGender" aria-label="Reply voice preference" style="width:auto;flex:1;min-width:115px">
+    <option value="female">Female voice</option>
+    <option value="male">Male voice</option>
+  </select>
+  <button id="voiceToggle" type="button" onclick="toggleVoiceReply()" style="background:#39334d">🔇 Voice reply off</button>
+</div>
+<p id="voiceStatus" class="purple" aria-live="polite"></p>
+
 <div class="chat-controls">
 <button id="sendButton" onclick="sendMessage()">Send ↑</button>
 <button onclick="newChat()" style="background:#39334d">＋ New Chat</button>
@@ -709,6 +724,17 @@ throw new Error(
 
 loadingMessage.textContent = answer;
 
+const listenButton = document.createElement("button");
+listenButton.type = "button";
+listenButton.className = "small-btn";
+listenButton.textContent = "🔊 Listen";
+listenButton.onclick = () => speakText(answer);
+loadingMessage.appendChild(document.createElement("br"));
+loadingMessage.appendChild(listenButton);
+
+if (voiceReplyEnabled) {
+  speakText(answer);
+}
 
 // Keep recent conversation for context
 
@@ -1671,6 +1697,115 @@ $("docList").textContent =
 }
 
 };
+
+
+// =====================================
+// VOICE INPUT AND SPEECH REPLY
+// Uses browser speech features; no paid voice API.
+// Availability and voice choices depend on the device/browser.
+// =====================================
+
+let recognition = null;
+let isListening = false;
+let voiceReplyEnabled = false;
+
+function setVoiceStatus(message) {
+  const status = $("voiceStatus");
+  if (status) status.textContent = message;
+}
+
+function toggleVoiceReply() {
+  voiceReplyEnabled = !voiceReplyEnabled;
+  const button = $("voiceToggle");
+  if (button) {
+    button.textContent = voiceReplyEnabled ? "🔊 Voice reply on" : "🔇 Voice reply off";
+    button.style.background = voiceReplyEnabled ? "#493477" : "#39334d";
+  }
+  if (!voiceReplyEnabled && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  setVoiceStatus(voiceReplyEnabled ? "Voice replies are on." : "Voice replies are off.");
+}
+
+function getPreferredVoice(language, gender) {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  const langPrefix = language.split("-")[0].toLowerCase();
+  const matching = voices.filter(v => (v.lang || "").toLowerCase().startsWith(langPrefix));
+  const pool = matching.length ? matching : voices;
+  const genderTerms = gender === "female"
+    ? /female|woman|zira|samantha|susan|karen|google हिन्दी|heera|lekha/i
+    : /male|man|david|mark|daniel|alex|ravi|google हिन्दी/i;
+  return pool.find(v => genderTerms.test(v.name || "")) || pool[0] || null;
+}
+
+function speakText(text) {
+  if (!("speechSynthesis" in window)) {
+    setVoiceStatus("Speech playback is not supported by this browser.");
+    return;
+  }
+  const cleanText = String(text || "").trim();
+  if (!cleanText) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+  const language = $("voiceLanguage")?.value || "hi-IN";
+  const gender = $("voiceGender")?.value || "female";
+  utterance.lang = language;
+  const voice = getPreferredVoice(language, gender);
+  if (voice) utterance.voice = voice;
+  utterance.rate = 1;
+  utterance.onstart = () => setVoiceStatus("Playing AI voice reply...");
+  utterance.onend = () => setVoiceStatus("Voice reply finished.");
+  utterance.onerror = () => setVoiceStatus("Could not play this voice. Try another device voice.");
+  window.speechSynthesis.speak(utterance);
+}
+
+function toggleVoiceInput() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    setVoiceStatus("Voice input is not supported here. Try Chrome on Android or a supported browser.");
+    return;
+  }
+  if (isListening && recognition) {
+    recognition.stop();
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.lang = $("voiceLanguage")?.value || "hi-IN";
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.onstart = () => {
+    isListening = true;
+    $("micButton").textContent = "⏹ Stop listening";
+    setVoiceStatus("Listening... Speak now.");
+  };
+  recognition.onresult = event => {
+    let transcript = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    $("prompt").value = transcript.trim();
+  };
+  recognition.onerror = event => {
+    setVoiceStatus("Voice input error: " + (event.error || "unknown error"));
+  };
+  recognition.onend = () => {
+    isListening = false;
+    $("micButton").textContent = "🎤 Speak";
+    if ($("prompt").value.trim()) setVoiceStatus("Voice captured. Press Send to ask MARYAMORA AI.");
+  };
+  try {
+    recognition.start();
+  } catch (error) {
+    isListening = false;
+    $("micButton").textContent = "🎤 Speak";
+    setVoiceStatus("Could not start microphone: " + error.message);
+  }
+}
+
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = () => {};
+}
 
 </script>
 
