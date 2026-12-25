@@ -158,9 +158,9 @@ td input{border:0;margin:0;min-width:80px}
 
 <label class="ai-provider-label" for="aiProvider">Choose AI Assistant</label>
 <select id="aiProvider">
+<option value="openrouter" selected>🌐 OpenRouter Free AI</option>
 <option value="gemini">✨ Google Gemini</option>
 <option value="openai">🤖 OpenAI</option>
-<option value="openrouter">🌐 OpenRouter Free AI</option>
 </select>
 
 <div id="messages"></div>
@@ -186,6 +186,7 @@ onkeydown="handleChatKey(event)"></textarea>
 
 <div class="chat-controls">
 <button id="sendButton" onclick="sendMessage()">Send ↑</button>
+<button id="stopButton" type="button" onclick="stopGeneration()" style="display:none;background:#a83245">Stop ■</button>
 <button onclick="newChat()" style="background:#39334d">＋ New Chat</button>
 </div>
 
@@ -619,110 +620,106 @@ window.sendMessage();
 };
 
 
+let activeChatController = null;
+
+window.stopGeneration = ()=>{
+if(activeChatController) activeChatController.abort();
+};
+
 window.sendMessage = async()=>{
 
 if(isSending)return;
-
 const value = $("prompt").value.trim();
-
 if(!value)return;
 
 if(!auth.currentUser){
-
 $("chatStatus").textContent = "Please login first.";
-
 return;
-
 }
 
 const selectedProvider = $("aiProvider").value;
-
 isSending = true;
+activeChatController = new AbortController();
 
 const sendButton = $("sendButton");
-
+const stopButton = $("stopButton");
 sendButton.disabled = true;
 sendButton.textContent = "Thinking...";
+stopButton.style.display = "inline-block";
 
 $("chatStatus").textContent =
-selectedProvider==="gemini"
-?"Google Gemini is thinking..."
-:selectedProvider==="openai"
-?"OpenAI is thinking..."
-:"OpenRouter is thinking...";
+selectedProvider==="gemini" ? "Google Gemini is thinking..." :
+selectedProvider==="openai" ? "OpenAI is thinking..." :
+"OpenRouter Free AI is generating...";
 
 addChatMessage(value,"user");
-
 $("prompt").value = "";
-
-const loadingMessage = addChatMessage(
-"Thinking... Please wait.",
-"ai"
-);
+const loadingMessage = addChatMessage("Thinking... Please wait.","ai");
+let answer = "";
 
 try{
-
 const response = await fetch("/api/chat",{
-
 method:"POST",
-
-headers:{
-"Content-Type":"application/json"
-},
-
+headers:{"Content-Type":"application/json"},
 body:JSON.stringify({
-
 message:value,
-
 history:chatHistory,
-
 provider:selectedProvider
-
-})
-
+}),
+signal:activeChatController.signal
 });
 
-
-let data;
-
-try{
-
-data = await response.json();
-
-}catch(e){
-
-throw new Error("Server returned an invalid response.");
-
-}
-
-
 if(!response.ok){
-
-throw new Error(
-data.error||
-data.message||
-"AI request failed. Please try again."
-);
-
+let errorMessage = "AI request failed. Please try again.";
+try{
+const err = await response.json();
+errorMessage = err.error || err.message || errorMessage;
+}catch(e){}
+throw new Error(errorMessage);
 }
 
+if(selectedProvider==="openrouter"){
+if(!response.body)throw new Error("Streaming is not supported by this browser.");
 
-const answer =
-data.answer||
-data.text||
-data.reply;
+const reader = response.body.getReader();
+const decoder = new TextDecoder();
+let buffer = "";
+let streamFinished = false;
 
+while(!streamFinished){
+const {value:chunk,done} = await reader.read();
+if(done)break;
 
-if(!answer){
+buffer += decoder.decode(chunk,{stream:true});
+const lines = buffer.split("\n");
+buffer = lines.pop() || "";
 
-throw new Error(
-"AI response was empty. Check your API backend."
-);
+for(const line of lines){
+const trimmed = line.trim();
+if(!trimmed.startsWith("data:"))continue;
+const payload = trimmed.slice(5).trim();
+if(!payload || payload==="[DONE]")continue;
 
-}
+let event;
+try{event=JSON.parse(payload);}catch(e){continue;}
+if(event.error)throw new Error(event.error);
 
-
+if(typeof event.token==="string"){
+answer += event.token;
 loadingMessage.textContent = answer;
+$("messages").scrollTop = $("messages").scrollHeight;
+}
+if(event.done){streamFinished=true;break;}
+}
+}
+}else{
+const data = await response.json();
+answer = data.answer || data.text || data.reply || "";
+if(!answer)throw new Error("AI response was empty. Check your API backend.");
+loadingMessage.textContent = answer;
+}
+
+if(!answer.trim())throw new Error("AI response was empty. Check your API backend.");
 
 const listenButton = document.createElement("button");
 listenButton.type = "button";
@@ -732,69 +729,36 @@ listenButton.onclick = () => speakText(answer);
 loadingMessage.appendChild(document.createElement("br"));
 loadingMessage.appendChild(listenButton);
 
-if (voiceReplyEnabled) {
-  speakText(answer);
-}
+if(voiceReplyEnabled) speakText(answer);
 
-// Keep recent conversation for context
-
-chatHistory.push({
-
-role:"user",
-content:value
-
-});
-
-chatHistory.push({
-
-role:"assistant",
-content:answer
-
-});
-
-
-// Keep the last 20 conversation messages
-
-if(chatHistory.length>20){
-
-chatHistory = chatHistory.slice(-20);
-
-}
+chatHistory.push({role:"user",content:value});
+chatHistory.push({role:"assistant",content:answer});
+if(chatHistory.length>20)chatHistory=chatHistory.slice(-20);
 
 const providerName =
-selectedProvider==="gemini"
-?"Google Gemini"
-:selectedProvider==="openai"
-?"OpenAI"
-:"OpenRouter";
+selectedProvider==="gemini" ? "Google Gemini" :
+selectedProvider==="openai" ? "OpenAI" : "OpenRouter Free AI";
 
-$("chatStatus").textContent =
-"Response received from "+providerName+".";
-
+$("chatStatus").textContent = "Response received from "+providerName+".";
 $("messages").scrollTop = $("messages").scrollHeight;
 
-
 }catch(error){
-
-loadingMessage.textContent =
-"Sorry, something went wrong: "+error.message;
-
-$("chatStatus").textContent =
-"Please check your AI backend and try again.";
-
+if(error.name==="AbortError"){
+loadingMessage.textContent = answer || "Generation stopped.";
+$("chatStatus").textContent = "Generation stopped.";
+}else{
+loadingMessage.textContent = "Sorry, something went wrong: "+error.message;
+$("chatStatus").textContent = "Please check your AI backend and try again.";
 console.error("MARYAMORA AI Chat error:",error);
-
+}
 }finally{
-
 isSending = false;
-
+activeChatController = null;
 sendButton.disabled = false;
 sendButton.textContent = "Send ↑";
-
+stopButton.style.display = "none";
 $("prompt").focus();
-
 }
-
 };
 
 
