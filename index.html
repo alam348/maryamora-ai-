@@ -2422,7 +2422,6 @@ function officeDownloadBlob(blob, filename) {
 async function loadDocxLibrary() {
   if (window.docx && window.docx.Document && window.docx.Packer) return window.docx;
   if (window.__maryamoraDocxLoading) return window.__maryamoraDocxLoading;
-
   window.__maryamoraDocxLoading = new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js";
@@ -2433,7 +2432,6 @@ async function loadDocxLibrary() {
     script.onerror = () => reject(new Error("Could not load the DOCX library. Check your internet connection and try again."));
     document.head.appendChild(script);
   });
-
   return window.__maryamoraDocxLoading;
 }
 
@@ -2443,40 +2441,129 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
   const base = officeSafeFilename((content.split("\n").find(line => line.trim()) || "MARYAMORA-AI-Document").replace(/^#+\s*/, "").replace(/[*_]/g, "").slice(0, 55));
   try {
     if (format === "word") {
-      const docxLib = await loadDocxLibrary();
-      const paragraphs = content.split(/\r?\n/).map(rawLine => {
-        const line = rawLine.trim();
-        if (!line) return new docxLib.Paragraph({ text: "" });
-
-        const plain = line
-          .replace(/^#{1,6}\s*/, "")
-          .replace(/\*\*(.*?)\*\*/g, "$1")
-          .replace(/\*(.*?)\*/g, "$1")
-          .replace(/__(.*?)__/g, "$1")
-          .replace(/_(.*?)_/g, "$1");
-
-        if (/^#{1,2}\s/.test(line)) {
-          return new docxLib.Paragraph({
-            text: plain,
-            heading: line.startsWith("# ") ? docxLib.HeadingLevel.HEADING_1 : docxLib.HeadingLevel.HEADING_2,
-            spacing: { before: 220, after: 100 }
-          });
-        }
-
-        return new docxLib.Paragraph({
-          children: [new docxLib.TextRun({ text: plain, size: 22 })],
-          spacing: { after: 90 }
-        });
+      const d = await loadDocxLibrary();
+      const border = { style: d.BorderStyle.SINGLE, size: 1, color: "B7C0CC" };
+      const borders = { top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border };
+      const cell = (text, header = false) => new d.TableCell({
+        children: [new d.Paragraph({
+          children: [new d.TextRun({ text: String(text || "").trim(), bold: header, size: 20, color: header ? "FFFFFF" : "202938" })],
+          spacing: { before: 50, after: 50 }
+        })],
+        shading: header ? { fill: "26345A" } : undefined,
+        verticalAlign: d.VerticalAlign.CENTER,
+        margins: { top: 90, bottom: 90, left: 100, right: 100 }
+      });
+      const makeTable = (matrix) => new d.Table({
+        width: { size: 100, type: d.WidthType.PERCENTAGE },
+        borders,
+        rows: matrix.map((row, ri) => new d.TableRow({
+          tableHeader: ri === 0,
+          children: row.map(value => cell(value, ri === 0))
+        }))
       });
 
-      const documentFile = new docxLib.Document({
+      const children = [];
+      // Editable company identity block; replace the placeholder with the user's real logo/name in Word.
+      children.push(new d.Table({
+        width: { size: 100, type: d.WidthType.PERCENTAGE },
+        borders,
+        rows: [new d.TableRow({ children: [
+          new d.TableCell({
+            width: { size: 28, type: d.WidthType.PERCENTAGE },
+            children: [new d.Paragraph({ children: [new d.TextRun({ text: "COMPANY LOGO", bold: true, size: 22, color: "26345A" })], alignment: d.AlignmentType.CENTER })],
+            verticalAlign: d.VerticalAlign.CENTER
+          }),
+          new d.TableCell({
+            width: { size: 72, type: d.WidthType.PERCENTAGE },
+            children: [
+              new d.Paragraph({ children: [new d.TextRun({ text: "[COMPANY NAME]", bold: true, size: 28, color: "26345A" })] }),
+              new d.Paragraph({ children: [new d.TextRun({ text: "Data Center Operations & Maintenance", size: 18, color: "667085" })] })
+            ],
+            verticalAlign: d.VerticalAlign.CENTER
+          })
+        ]})]
+      }));
+      children.push(new d.Paragraph({ text: base, heading: d.HeadingLevel.TITLE, spacing: { before: 220, after: 160 } }));
+      children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Report Details", bold: true, size: 22, color: "26345A" })], spacing: { before: 120, after: 80 } }));
+      children.push(makeTable([
+        ["Date", "[DD / MM / YYYY]", "Report No.", "[REPORT NUMBER]"],
+        ["Site / Data Center", "[SITE NAME]", "Shift", "[DAY / NIGHT]"],
+        ["Technician", "[TECHNICIAN NAME]", "Reviewed By", "[ENGINEER / MANAGER]"]
+      ]));
+
+      const lines = content.split(/\r?\n/);
+      let paragraphBuffer = [];
+      let tableBuffer = [];
+      const flushParagraphs = () => {
+        if (!paragraphBuffer.length) return;
+        paragraphBuffer.forEach(raw => {
+          const line = raw.trim();
+          if (!line) { children.push(new d.Paragraph({ text: "" })); return; }
+          const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+          const text = (headingMatch ? headingMatch[2] : line)
+            .replace(/\*\*(.*?)\*\*/g, "$1")
+            .replace(/\*(.*?)\*/g, "$1")
+            .replace(/__(.*?)__/g, "$1")
+            .replace(/_(.*?)_/g, "$1");
+          if (headingMatch) {
+            const level = headingMatch[1].length <= 2 ? d.HeadingLevel.HEADING_1 : d.HeadingLevel.HEADING_2;
+            children.push(new d.Paragraph({ text, heading: level, spacing: { before: 180, after: 80 } }));
+          } else if (/^[-*•]\s+/.test(line)) {
+            children.push(new d.Paragraph({ text: text.replace(/^[-*•]\s+/, ""), bullet: { indent: 360 }, spacing: { after: 60 } }));
+          } else {
+            children.push(new d.Paragraph({ text, spacing: { after: 80 } }));
+          }
+        });
+        paragraphBuffer = [];
+      };
+      const flushTable = () => {
+        if (!tableBuffer.length) return;
+        const normalized = tableBuffer.map(row => row.filter((value, index, arr) =>
+          !(arr.length > 1 && /^:?-{2,}:?$/.test(String(value).replace(/\s/g, "")))
+        ));
+        const width = Math.max(...normalized.map(row => row.length));
+        const matrix = normalized.map(row => Array.from({ length: width }, (_, i) => row[i] || ""));
+        if (matrix.length) children.push(makeTable(matrix));
+        tableBuffer = [];
+      };
+
+      lines.forEach(raw => {
+        const line = raw.trim();
+        if (line.includes("|") && line.replace(/\|/g, "").trim()) {
+          flushParagraphs();
+          const row = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(v => v.trim());
+          if (!row.every(v => /^:?-{2,}:?$/.test(v.replace(/\s/g, "")))) tableBuffer.push(row);
+        } else {
+          flushTable();
+          paragraphBuffer.push(raw);
+        }
+      });
+      flushTable();
+      flushParagraphs();
+
+      children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Technician Remarks", bold: true, size: 22, color: "26345A" })], spacing: { before: 220, after: 100 } }));
+      children.push(new d.Paragraph({ text: "[Enter observations, abnormalities, corrective actions and pending issues]", spacing: { after: 180 } }));
+      children.push(new d.Table({
+        width: { size: 100, type: d.WidthType.PERCENTAGE },
+        borders,
+        rows: [
+          new d.TableRow({ children: [
+            new d.TableCell({ children: [new d.Paragraph({ text: "Prepared By: ______________________" }), new d.Paragraph({ text: "Technician Signature: ______________" }), new d.Paragraph({ text: "Date / Time: ______________________" })] }),
+            new d.TableCell({ children: [new d.Paragraph({ text: "Checked By: ______________________" }), new d.Paragraph({ text: "Engineer / Manager: _______________" }), new d.Paragraph({ text: "Date / Time: ______________________" })] })
+          ]})
+        ]
+      }));
+
+      const doc = new d.Document({
         creator: "MARYAMORA AI",
         title: base,
-        description: "Document generated from a MARYAMORA AI chat response",
-        sections: [{ properties: {}, children: paragraphs }]
+        description: "Professional report generated from MARYAMORA AI",
+        sections: [{
+          properties: { page: { margin: { top: 720, right: 720, bottom: 720, left: 720 } } },
+          children
+        }]
       });
-
-      const blob = await docxLib.Packer.toBlob(documentFile);
+      const blob = await d.Packer.toBlob(doc);
       officeDownloadBlob(blob, base + ".docx");
       return;
     }
@@ -2486,10 +2573,8 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         const clean = line.replace(/^\s*[-*•#]+\s*/, "").trim();
         if (!clean) return null;
         if (clean.includes("|")) {
-          const cells = clean.split("|").map(cell => cell.trim());
-          return cells.filter((cell, index, arr) =>
-            !(arr.length > 1 && /^[-: ]+$/.test(cell))
-          );
+          const cells = clean.replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
+          return cells.filter(cell => !/^:?-{2,}:?$/.test(cell.replace(/\s/g, "")));
         }
         return [clean.replace(/\*\*(.*?)\*\*/g, "$1")];
       }).filter(row => row && row.some(cell => cell));
