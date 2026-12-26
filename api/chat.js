@@ -1,3 +1,4 @@
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -302,9 +303,67 @@ export default async function handler(req, res) {
         if (streamError) {
           send({ error: streamError });
         } else if (totalTokens === 0) {
-          send({
-            error: "OpenRouter returned an empty response. Please try again."
-          });
+          // FALLBACK: retry once without streaming if the free model
+          // closes the stream without sending any answer tokens.
+          try {
+            const retryResponse = await fetch(
+              "https://openrouter.ai/api/v1/chat/completions",
+              {
+                method: "POST",
+                signal: controller.signal,
+                headers: {
+                  "Content-Type": "application/json",
+                  "Authorization": `Bearer ${apiKey}`,
+                  "HTTP-Referer": "https://maryamora-ai.vercel.app",
+                  "X-Title": "MARYAMORA AI"
+                },
+                body: JSON.stringify({
+                  model: "openrouter/free",
+                  messages,
+                  max_tokens: 1000,
+                  temperature: 0.5,
+                  stream: false,
+                  provider: {
+                    sort: "latency"
+                  }
+                })
+              }
+            );
+
+            const retryData = await retryResponse.json().catch(() => ({}));
+
+            if (!retryResponse.ok) {
+              throw new Error(
+                retryData.error?.message || "OpenRouter retry failed."
+              );
+            }
+
+            const retryContent = retryData.choices?.[0]?.message?.content;
+            const retryAnswer = Array.isArray(retryContent)
+              ? retryContent.map(part => part.text || "").join("").trim()
+              : typeof retryContent === "string"
+                ? retryContent.trim()
+                : "";
+
+            if (retryAnswer) {
+              send({ token: retryAnswer });
+              send({
+                done: true,
+                provider: "openrouter"
+              });
+            } else {
+              send({
+                error: "OpenRouter returned an empty response. Please try again."
+              });
+            }
+          } catch (retryError) {
+            send({
+              error:
+                retryError.name === "AbortError"
+                  ? "OpenRouter response timed out."
+                  : retryError.message || "OpenRouter retry failed. Please try again."
+            });
+          }
         } else {
           send({
             done: true,
