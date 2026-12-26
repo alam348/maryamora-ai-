@@ -7,6 +7,8 @@
 <title>MARYAMORA AI</title>
 
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
 
 <style>
@@ -38,6 +40,12 @@ header{padding:18px;border-bottom:1px solid #333}
 .panel{background:#171729;border-radius:14px;padding:18px;margin:18px 0}
 #editor{display:none}
 #messages{display:flex;flex-direction:column;gap:10px;margin:15px 0;max-height:60vh;overflow-y:auto}
+.attachment-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.attach-menu{display:flex;gap:7px;flex-wrap:wrap;background:#222139;border:1px solid #494064;border-radius:12px;padding:10px;margin:6px 0}
+.attach-chip{display:inline-flex;align-items:center;gap:7px;background:#292640;border:1px solid #5b4c7b;border-radius:18px;padding:7px 10px;font-size:13px;max-width:100%;overflow-wrap:anywhere}
+.attach-chip button{margin:0;padding:3px 7px;font-size:12px;background:#633c79}
+#attachmentPreview{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0}
+.attach-main{background:#39334d!important;color:#fff!important;border:1px solid #67558c!important;font-size:20px!important;min-width:48px}
 .message{padding:13px;border-radius:12px;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 .user{background:#38275b;align-self:flex-end}
 .ai{background:#25253b;align-self:flex-start}
@@ -168,6 +176,20 @@ td input{border:0;margin:0;min-width:80px}
 <textarea id="prompt" rows="4"
 placeholder="Write your message..."
 onkeydown="handleChatKey(event)"></textarea>
+
+<div class="attachment-bar">
+  <button id="attachMenuButton" class="attach-main" type="button" onclick="toggleAttachMenu()" aria-label="Add attachment">＋</button>
+  <span style="color:#aaa;font-size:13px">Add a file, take a photo, or choose from gallery</span>
+</div>
+<div id="attachMenu" class="attach-menu" style="display:none">
+  <button type="button" onclick="document.getElementById('chatFileInput').click()">📎 Upload file</button>
+  <button type="button" onclick="document.getElementById('cameraInput').click()">📷 Camera</button>
+  <button type="button" onclick="document.getElementById('galleryInput').click()">🖼️ Gallery</button>
+</div>
+<input id="chatFileInput" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.json,.png,.jpg,.jpeg,.webp" multiple style="display:none" onchange="handleChatFiles(this.files)">
+<input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none" onchange="handleChatFiles(this.files)">
+<input id="galleryInput" type="file" accept="image/*" multiple style="display:none" onchange="handleChatFiles(this.files)">
+<div id="attachmentPreview" aria-live="polite"></div>
 
 <div class="chat-controls" style="flex-wrap:wrap;margin-top:6px">
   <button id="micButton" type="button" onclick="toggleVoiceInput()">🎤 Speak</button>
@@ -546,12 +568,7 @@ $("userEmail").textContent = user.email||"";
 $("password").value = "";
 
 home();
-loadCloudFiles();
 
-}else{
-  $("userEmail").textContent = "";
-  if($("cloudFileList")) $("cloudFileList").replaceChildren();
-  if($("cloudFileStatus")) $("cloudFileStatus").textContent = "";
 }
 
 });
@@ -611,6 +628,8 @@ name==="AI Chat"
 window.newChat = ()=>{
 
 chatHistory = [];
+chatAttachments = [];
+renderAttachmentPreview();
 
 $("messages").replaceChildren();
 $("prompt").value = "";
@@ -645,6 +664,101 @@ return box;
 }
 
 
+// =====================================
+// CHAT FILES, CAMERA AND GALLERY
+// =====================================
+let chatAttachments = [];
+const MAX_CHAT_FILE_SIZE = 3 * 1024 * 1024;
+
+window.toggleAttachMenu = () => {
+  const menu = $("attachMenu");
+  menu.style.display = menu.style.display === "none" ? "flex" : "none";
+};
+
+function formatFileSize(bytes){
+  return bytes < 1024 * 1024 ? Math.round(bytes / 1024) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+function renderAttachmentPreview(){
+  const wrap = $("attachmentPreview");
+  wrap.replaceChildren();
+  chatAttachments.forEach((file, index) => {
+    const chip = document.createElement("span");
+    chip.className = "attach-chip";
+    const label = document.createElement("span");
+    label.textContent = (file.kind === "image" ? "🖼️ " : "📄 ") + file.name + " · " + formatFileSize(file.size);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "✕";
+    remove.setAttribute("aria-label", "Remove " + file.name);
+    remove.onclick = () => { chatAttachments.splice(index, 1); renderAttachmentPreview(); };
+    chip.append(label, remove);
+    wrap.appendChild(chip);
+  });
+}
+
+function readFileAsDataURL(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Could not read " + file.name));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function extractChatFileText(file){
+  const name = file.name.toLowerCase();
+  if(name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".csv") || name.endsWith(".json")) return await file.text();
+  if(name.endsWith(".xlsx") || name.endsWith(".xls")){
+    if(!window.XLSX) throw new Error("Excel reader is not loaded. Refresh and try again.");
+    const data = XLSX.read(await file.arrayBuffer(), {type:"array"});
+    return data.SheetNames.map(sheet => "Sheet: " + sheet + "\n" + XLSX.utils.sheet_to_csv(data.Sheets[sheet])).join("\n\n").slice(0, 45000);
+  }
+  if(name.endsWith(".docx")){
+    if(!window.mammoth) throw new Error("Word reader is not loaded. Refresh and try again.");
+    const result = await mammoth.extractRawText({arrayBuffer: await file.arrayBuffer()});
+    return result.value.slice(0, 45000);
+  }
+  if(name.endsWith(".pdf")){
+    if(!window.pdfjsLib) throw new Error("PDF reader is not loaded. Refresh and try again.");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+    let output = "";
+    const pageLimit = Math.min(pdf.numPages, 30);
+    for(let pageNo = 1; pageNo <= pageLimit; pageNo++){
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      output += "\n[Page " + pageNo + "]\n" + content.items.map(item => item.str).join(" ") + "\n";
+      if(output.length > 45000) break;
+    }
+    return output.slice(0, 45000);
+  }
+  throw new Error("Unsupported file type: " + file.name);
+}
+
+window.handleChatFiles = async fileList => {
+  const files = Array.from(fileList || []);
+  $("attachMenu").style.display = "none";
+  for(const file of files){
+    if(chatAttachments.length >= 5){ alert("You can attach up to 5 files at a time."); break; }
+    if(file.size > MAX_CHAT_FILE_SIZE){ alert(file.name + " is too large. Maximum size is 3 MB per file."); continue; }
+    if(chatAttachments.some(item => item.name === file.name && item.size === file.size)) continue;
+    try{
+      const isImage = file.type.startsWith("image/");
+      if(isImage){
+        const dataUrl = await readFileAsDataURL(file);
+        chatAttachments.push({name:file.name,size:file.size,kind:"image",mimeType:file.type,dataUrl});
+      } else {
+        const text = await extractChatFileText(file);
+        if(!text.trim()) throw new Error("No readable text found in " + file.name + ". Scanned PDFs need OCR, which is not enabled yet.");
+        chatAttachments.push({name:file.name,size:file.size,kind:"text",text});
+      }
+      renderAttachmentPreview();
+    } catch(error){ alert(error.message); }
+  }
+  ["chatFileInput","cameraInput","galleryInput"].forEach(id => { $(id).value = ""; });
+};
+
 window.handleChatKey = event=>{
 
 if(event.key==="Enter"&&!event.shiftKey){
@@ -668,8 +782,12 @@ window.sendMessage = async()=>{
 
   if(isSending) return;
 
-  const value = $("prompt").value.trim();
-  if(!value) return;
+  const typedValue = $("prompt").value.trim();
+  const attachments = chatAttachments.slice();
+  if(!typedValue && attachments.length === 0) return;
+  const attachmentText = attachments.filter(item => item.kind === "text").map(item => "\n\n[Attached file: " + item.name + "]\n" + item.text).join("\n");
+  const value = (typedValue || "Please inspect the attached file(s) and explain their contents.") + attachmentText;
+  const imageAttachments = attachments.filter(item => item.kind === "image").map(item => ({name:item.name,mimeType:item.mimeType,dataUrl:item.dataUrl}));
 
   if(!auth.currentUser){
     $("chatStatus").textContent = "Please login first.";
@@ -677,16 +795,6 @@ window.sendMessage = async()=>{
   }
 
   const selectedProvider = $("aiProvider").value;
-  const selectedTool = $("toolTitle").textContent.trim();
-  const toolInstructions = {
-    "AI Writing": "Act as a professional writing assistant. Create complete, polished, ready-to-use writing when requested, including emails, letters, CVs, reports, applications, articles and messages. Preserve facts, use placeholders for missing essential details, and follow the requested language and tone.",
-    "Translator": "Act as a careful translator. Translate the user's text into the requested target language, preserving meaning, tone and formatting. If the target language is not specified, ask which language.",
-    "AI Code": "Act as an experienced software developer. Provide correct, secure, complete code, explain where it belongs, and avoid omitting required parts.",
-    "AI PDF": "Act as a document and PDF assistant. Help summarize, explain, extract and organize document content. Do not claim to have read a file unless its content is provided."
-  };
-  const requestMessage = toolInstructions[selectedTool]
-    ? toolInstructions[selectedTool] + "\n\nUser request:\n" + value
-    : value;
   isSending = true;
   activeChatController = new AbortController();
 
@@ -704,6 +812,8 @@ window.sendMessage = async()=>{
 
   addChatMessage(value, "user");
   $("prompt").value = "";
+  chatAttachments = [];
+  renderAttachmentPreview();
 
   const loadingMessage = addChatMessage("Thinking... Please wait.", "ai");
   let answer = "";
@@ -718,9 +828,10 @@ window.sendMessage = async()=>{
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream" },
       body: JSON.stringify({
-        message: requestMessage,
+        message: value,
         history: chatHistory,
-        provider: selectedProvider
+        provider: selectedProvider,
+        attachments: imageAttachments
       }),
       signal: activeChatController.signal
     });
@@ -1790,8 +1901,8 @@ $("docList").textContent =
 function safeStorageFilename(name) {
   const cleaned = String(name || "file")
     .normalize("NFKC")
-    .replace(/[\/:*?"<>|#%{}^~\[\]`]/g, "_")
-    .replace(/\s+/g, "_")
+    .replace(/[\\/:*?"<>|#%{}^~\\[\\]`]/g, "_")
+    .replace(/\\s+/g, "_")
     .slice(0, 150);
   return cleaned || "file";
 }
@@ -2027,11 +2138,6 @@ function toggleVoiceInput() {
     setVoiceStatus("Could not start microphone: " + error.message);
   }
 }
-
-// Inline HTML handlers cannot access functions declared inside type="module".
-window.toggleVoiceInput = toggleVoiceInput;
-window.toggleVoiceReply = toggleVoiceReply;
-window.speakText = speakText;
 
 if ("speechSynthesis" in window) {
   window.speechSynthesis.onvoiceschanged = () => {};
