@@ -2419,23 +2419,80 @@ function officeDownloadBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
+async function loadDocxLibrary() {
+  if (window.docx && window.docx.Document && window.docx.Packer) return window.docx;
+  if (window.__maryamoraDocxLoading) return window.__maryamoraDocxLoading;
+
+  window.__maryamoraDocxLoading = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js";
+    script.onload = () => {
+      if (window.docx && window.docx.Document && window.docx.Packer) resolve(window.docx);
+      else reject(new Error("DOCX library loaded, but its API was not found."));
+    };
+    script.onerror = () => reject(new Error("Could not load the DOCX library. Check your internet connection and try again."));
+    document.head.appendChild(script);
+  });
+
+  return window.__maryamoraDocxLoading;
+}
+
 window.createOfficeFileFromAnswer = async (answer, format) => {
   const content = String(answer || "").trim();
   if (!content) { alert("There is no AI response to export."); return; }
   const base = officeSafeFilename((content.split("\n").find(line => line.trim()) || "MARYAMORA-AI-Document").replace(/^#+\s*/, "").replace(/[*_]/g, "").slice(0, 55));
   try {
     if (format === "word") {
-      const escaped = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-      const html = "<!doctype html><html><head><meta charset='utf-8'><title>" + base + "</title></head><body style='font-family:Arial,sans-serif;line-height:1.5'>" + escaped.split(/\r?\n/).map(line => line ? "<p>" + line + "</p>" : "<br>").join("") + "</body></html>";
-      officeDownloadBlob(new Blob([html], {type:"application/msword;charset=utf-8"}), base + ".doc");
+      const docxLib = await loadDocxLibrary();
+      const paragraphs = content.split(/\r?\n/).map(rawLine => {
+        const line = rawLine.trim();
+        if (!line) return new docxLib.Paragraph({ text: "" });
+
+        const plain = line
+          .replace(/^#{1,6}\s*/, "")
+          .replace(/\*\*(.*?)\*\*/g, "$1")
+          .replace(/\*(.*?)\*/g, "$1")
+          .replace(/__(.*?)__/g, "$1")
+          .replace(/_(.*?)_/g, "$1");
+
+        if (/^#{1,2}\s/.test(line)) {
+          return new docxLib.Paragraph({
+            text: plain,
+            heading: line.startsWith("# ") ? docxLib.HeadingLevel.HEADING_1 : docxLib.HeadingLevel.HEADING_2,
+            spacing: { before: 220, after: 100 }
+          });
+        }
+
+        return new docxLib.Paragraph({
+          children: [new docxLib.TextRun({ text: plain, size: 22 })],
+          spacing: { after: 90 }
+        });
+      });
+
+      const documentFile = new docxLib.Document({
+        creator: "MARYAMORA AI",
+        title: base,
+        description: "Document generated from a MARYAMORA AI chat response",
+        sections: [{ properties: {}, children: paragraphs }]
+      });
+
+      const blob = await docxLib.Packer.toBlob(documentFile);
+      officeDownloadBlob(blob, base + ".docx");
       return;
     }
     if (format === "excel") {
       if (!window.XLSX) throw new Error("Excel library is not loaded. Refresh and try again.");
-      const rows = content.split(/\r?\n/).filter(Boolean).map(line => {
+      const rows = content.split(/\r?\n/).map(line => {
         const clean = line.replace(/^\s*[-*•#]+\s*/, "").trim();
-        return clean.includes("|") ? clean.split("|").map(cell => cell.trim()).filter((cell, index, arr) => !(arr.length > 1 && /^[-: ]+$/.test(cell))) : [clean];
-      }).filter(row => row.some(cell => cell));
+        if (!clean) return null;
+        if (clean.includes("|")) {
+          const cells = clean.split("|").map(cell => cell.trim());
+          return cells.filter((cell, index, arr) =>
+            !(arr.length > 1 && /^[-: ]+$/.test(cell))
+          );
+        }
+        return [clean.replace(/\*\*(.*?)\*\*/g, "$1")];
+      }).filter(row => row && row.some(cell => cell));
       const book = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), "AI Output");
       XLSX.writeFile(book, base + ".xlsx");
