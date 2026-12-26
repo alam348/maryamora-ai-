@@ -546,7 +546,12 @@ $("userEmail").textContent = user.email||"";
 $("password").value = "";
 
 home();
+loadCloudFiles();
 
+}else{
+  $("userEmail").textContent = "";
+  if($("cloudFileList")) $("cloudFileList").replaceChildren();
+  if($("cloudFileStatus")) $("cloudFileStatus").textContent = "";
 }
 
 });
@@ -672,6 +677,16 @@ window.sendMessage = async()=>{
   }
 
   const selectedProvider = $("aiProvider").value;
+  const selectedTool = $("toolTitle").textContent.trim();
+  const toolInstructions = {
+    "AI Writing": "Act as a professional writing assistant. Create complete, polished, ready-to-use writing when requested, including emails, letters, CVs, reports, applications, articles and messages. Preserve facts, use placeholders for missing essential details, and follow the requested language and tone.",
+    "Translator": "Act as a careful translator. Translate the user's text into the requested target language, preserving meaning, tone and formatting. If the target language is not specified, ask which language.",
+    "AI Code": "Act as an experienced software developer. Provide correct, secure, complete code, explain where it belongs, and avoid omitting required parts.",
+    "AI PDF": "Act as a document and PDF assistant. Help summarize, explain, extract and organize document content. Do not claim to have read a file unless its content is provided."
+  };
+  const requestMessage = toolInstructions[selectedTool]
+    ? toolInstructions[selectedTool] + "\n\nUser request:\n" + value
+    : value;
   isSending = true;
   activeChatController = new AbortController();
 
@@ -703,7 +718,7 @@ window.sendMessage = async()=>{
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream" },
       body: JSON.stringify({
-        message: value,
+        message: requestMessage,
         history: chatHistory,
         provider: selectedProvider
       }),
@@ -1775,8 +1790,8 @@ $("docList").textContent =
 function safeStorageFilename(name) {
   const cleaned = String(name || "file")
     .normalize("NFKC")
-    .replace(/[\\/:*?"<>|#%{}^~\\[\\]`]/g, "_")
-    .replace(/\\s+/g, "_")
+    .replace(/[\/:*?"<>|#%{}^~\[\]`]/g, "_")
+    .replace(/\s+/g, "_")
     .slice(0, 150);
   return cleaned || "file";
 }
@@ -2012,6 +2027,11 @@ function toggleVoiceInput() {
     setVoiceStatus("Could not start microphone: " + error.message);
   }
 }
+
+// Inline HTML handlers cannot access functions declared inside type="module".
+window.toggleVoiceInput = toggleVoiceInput;
+window.toggleVoiceReply = toggleVoiceReply;
+window.speakText = speakText;
 
 if ("speechSynthesis" in window) {
   window.speechSynthesis.onvoiceschanged = () => {};
