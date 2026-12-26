@@ -1,4 +1,3 @@
-
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
@@ -17,19 +16,13 @@ export default async function handler(req, res) {
       provider = "openrouter"
     } = req.body || {};
 
-    // VALIDATE REQUEST
-    if (
-      typeof message !== "string" ||
-      !message.trim()
-    ) {
+    if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
         error: "Please enter a message."
       });
     }
 
-    if (
-      !["openrouter", "openai", "gemini"].includes(provider)
-    ) {
+    if (!["openrouter", "openai", "gemini"].includes(provider)) {
       return res.status(400).json({
         error: "Unsupported AI provider."
       });
@@ -37,7 +30,6 @@ export default async function handler(req, res) {
 
     const cleanMessage = message.trim().slice(0, 12000);
 
-    // AI SYSTEM INSTRUCTIONS
     const instructions = `
 You are MARYAMORA AI, a helpful, intelligent and friendly AI assistant.
 
@@ -431,7 +423,7 @@ Always be helpful, accurate and direct.
       });
 
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
           signal: controller.signal,
