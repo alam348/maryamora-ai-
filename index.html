@@ -2502,17 +2502,6 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           if (/^DATA CENTER DAILY MAINTENANCE REPORT$/i.test(clean)) return false;
           return true;
         });
-i, "AL DHOW ENGIE SOLUTIONS")
-        )
-        .filter(raw => {
-          const clean = raw.trim().replace(/^#+\\s*/, "").replace(/[\\*_]/g, "").trim();
-          if (!clean) return true;
-          if (/^(?:[-*_]{3,}|[*_])$/.test(clean)) return false;
-          if (/^(here is|below is|this is)\\b/i.test(clean)) return false;
-          if (/^AL DHOW ENGIE SOLUTIONS$/i.test(clean)) return false;
-          if (/^DATA CENTER DAILY MAINTENANCE REPORT$/i.test(clean)) return false;
-          return true;
-        });
       let paragraphBuffer = [];
       let tableBuffer = [];
       const flushParagraphs = () => {
