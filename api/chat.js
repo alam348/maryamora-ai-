@@ -2,7 +2,9 @@
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
 
   const controller = new AbortController();
@@ -15,6 +17,7 @@ export default async function handler(req, res) {
       provider = "openrouter"
     } = req.body || {};
 
+    // VALIDATE REQUEST
     if (
       typeof message !== "string" ||
       !message.trim()
@@ -24,30 +27,78 @@ export default async function handler(req, res) {
       });
     }
 
-    const instructions =
-      "You are MARYAMORA AI, a helpful, friendly and intelligent assistant. " +
-      "Answer clearly in the same language as the user. " +
-      "Help with questions, writing, coding, translation, explanations and general tasks. " +
-      "Be accurate, direct and avoid unnecessary repetition.";
+    if (
+      !["openrouter", "openai", "gemini"].includes(provider)
+    ) {
+      return res.status(400).json({
+        error: "Unsupported AI provider."
+      });
+    }
 
-    // OPTIMIZED CHAT HISTORY
+    const cleanMessage = message.trim().slice(0, 12000);
+
+    // AI SYSTEM INSTRUCTIONS
+    const instructions = `
+You are MARYAMORA AI, a helpful, intelligent and friendly AI assistant.
+
+LANGUAGE:
+- Reply in the same language as the user.
+- Support Hindi, English, Urdu and other languages.
+- Use simple language when the user prefers simple explanations.
+
+GENERAL:
+- Give accurate, clear and useful answers.
+- Avoid unnecessary repetition.
+- Do not invent facts, sources or personal information.
+- If you are unsure, clearly say so.
+- Follow the user's actual instructions.
+
+AI WRITING:
+- Help create complete professional emails, letters, reports,
+  CVs, resumes, applications, articles and messages.
+- Improve grammar, spelling, clarity and formatting.
+- Rewrite text in professional, friendly, formal or simple tone
+  when requested.
+- Provide ready-to-use writing.
+- Do not invent names, dates, addresses or commitments.
+- Use placeholders when essential information is missing.
+
+CODING:
+- Help write, explain, debug and improve code.
+- Provide complete code when the user asks for complete code.
+- Explain where code should be placed.
+- Do not claim code was tested unless it actually was.
+
+DOCUMENTS:
+- Help users prepare Word documents, Excel spreadsheets
+  and PowerPoint presentations.
+- Give practical steps and structured content.
+
+TRANSLATION:
+- Preserve the original meaning.
+- Provide natural translations.
+
+Always be helpful, accurate and direct.
+    `.trim();
+
+    // CLEAN CHAT HISTORY
     const validHistory = [];
 
     if (Array.isArray(history)) {
-      history.slice(-6).forEach(item => {
-        if (!item) return;
-
-        const content =
-          item.content ||
-          item.text ||
-          item.parts?.[0]?.text ||
-          "";
+      history.slice(-10).forEach(item => {
+        if (!item || typeof item !== "object") return;
 
         let role = item.role;
 
         if (role === "model") {
           role = "assistant";
         }
+
+        const content =
+          item.content ||
+          item.text ||
+          item.parts?.[0]?.text ||
+          "";
 
         if (
           typeof content === "string" &&
@@ -56,22 +107,26 @@ export default async function handler(req, res) {
         ) {
           validHistory.push({
             role,
-            content: content.slice(0, 3000)
+            content: content.trim().slice(0, 4000)
           });
         }
       });
     }
 
-    const cleanMessage = message.trim();
-
     const messages = [
-      { role: "system", content: instructions },
+      {
+        role: "system",
+        content: instructions
+      },
       ...validHistory,
-      { role: "user", content: cleanMessage }
+      {
+        role: "user",
+        content: cleanMessage
+      }
     ];
 
     // =====================================
-    // OPENROUTER - LIVE STREAMING
+    // OPENROUTER - STREAMING
     // =====================================
 
     if (provider === "openrouter") {
@@ -97,7 +152,7 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             model: "openrouter/free",
             messages,
-            max_tokens: 800,
+            max_tokens: 1200,
             temperature: 0.5,
             stream: true,
             provider: {
@@ -138,7 +193,7 @@ export default async function handler(req, res) {
       const decoder = new TextDecoder();
 
       let buffer = "";
-      let totalTokens = 0;
+      let hasContent = false;
       let streamError = null;
 
       const send = data => {
@@ -182,15 +237,22 @@ export default async function handler(req, res) {
           data.choices?.[0]?.delta?.content;
 
         if (typeof content === "string" && content) {
-          totalTokens++;
-          send({ token: content });
+          hasContent = true;
+          send({
+            token: content
+          });
         }
 
         if (Array.isArray(content)) {
           for (const part of content) {
-            if (typeof part.text === "string") {
-              totalTokens++;
-              send({ token: part.text });
+            if (
+              typeof part?.text === "string" &&
+              part.text
+            ) {
+              hasContent = true;
+              send({
+                token: part.text
+              });
             }
           }
         }
@@ -236,10 +298,13 @@ export default async function handler(req, res) {
         }
 
         if (streamError) {
-          send({ error: streamError });
-        } else if (totalTokens === 0) {
           send({
-            error: "OpenRouter returned an empty response. Please try again."
+            error: streamError
+          });
+        } else if (!hasContent) {
+          send({
+            error:
+              "OpenRouter returned an empty response. Please try again."
           });
         } else {
           send({
@@ -301,7 +366,7 @@ export default async function handler(req, res) {
                 content: cleanMessage
               }
             ],
-            max_output_tokens: 800
+            max_output_tokens: 1200
           })
         }
       );
@@ -350,19 +415,23 @@ export default async function handler(req, res) {
             ? "model"
             : "user",
         parts: [
-          { text: item.content }
+          {
+            text: item.content
+          }
         ]
       }));
 
       contents.push({
         role: "user",
         parts: [
-          { text: cleanMessage }
+          {
+            text: cleanMessage
+          }
         ]
       });
 
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
         {
           method: "POST",
           signal: controller.signal,
@@ -373,12 +442,14 @@ export default async function handler(req, res) {
             contents,
             systemInstruction: {
               parts: [
-                { text: instructions }
+                {
+                  text: instructions
+                }
               ]
             },
             generationConfig: {
               temperature: 0.5,
-              maxOutputTokens: 800
+              maxOutputTokens: 1200
             }
           })
         }
@@ -413,14 +484,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // =====================================
-    // INVALID PROVIDER
-    // =====================================
-
-    return res.status(400).json({
-      error: "Unsupported AI provider."
-    });
-
   } catch (error) {
     console.error("MARYAMORA AI Error:", error);
 
@@ -438,7 +501,7 @@ export default async function handler(req, res) {
       error:
         error.name === "AbortError"
           ? "AI provider took too long. Please try again."
-          : "Server error: " + error.message
+          : "Server error. Please try again."
     });
 
   } finally {
