@@ -244,6 +244,20 @@ Close
 
 <section id="docs" class="panel" style="display:none">
 <h2 class="purple">📁 My Documents</h2>
+
+<div class="panel" style="margin:12px 0;padding:14px">
+  <h3 class="purple">☁️ My Cloud Files</h3>
+  <p style="color:#aaa;font-size:13px">
+    Upload files to your private account storage. Only your signed-in account can access its own files.
+  </p>
+  <input id="cloudFileInput" type="file" />
+  <button id="cloudUploadButton" type="button" onclick="uploadCloudFile()">⬆️ Upload File</button>
+  <button type="button" onclick="loadCloudFiles()" style="background:#39334d">↻ Refresh Files</button>
+  <p id="cloudFileStatus" class="purple" aria-live="polite"></p>
+  <div id="cloudFileList"></div>
+</div>
+
+<h3 class="purple">Saved Office Documents</h3>
 <div id="docList"></div>
 </section>
 
@@ -278,6 +292,11 @@ orderBy
 }
 from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const SUPABASE_URL = "https://fzcdcbcauklbhfrsxodv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_iLAGxM3SRJMEa51VNR7rWw_RmZW3P12";
+
 const config = {
 apiKey:"AIzaSyBv_-7fSikOOdimXPe5EG6I-wny5LmT3KQ",
 authDomain:"maryam-ai-tools.firebaseapp.com",
@@ -291,6 +310,20 @@ const firebase = initializeApp(config);
 const auth = getAuth(firebase);
 const db = getFirestore(firebase);
 const provider = new GoogleAuthProvider();
+
+// Supabase Storage uses the signed-in Firebase user's ID token.
+// The bucket remains private; Storage RLS policies restrict each user
+// to the folder whose name matches that user's Firebase UID.
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  {
+    accessToken: async () => {
+      const user = auth.currentUser;
+      return user ? await user.getIdToken() : null;
+    }
+  }
+);
 
 const $ = id => document.getElementById(id);
 
@@ -1508,29 +1541,53 @@ $("saveMsg").textContent =
 "Saving document...";
 
 
-await addDoc(
-
-collection(
-db,
-"users",
-user.uid,
-"documents"
-),
-
-{
-
-title,
-content,
-type:currentType,
-createdAt:Date.now()
-
-}
-
+const createdAt = Date.now();
+const backupName =
+  createdAt + "_" +
+  safeStorageFilename(title) + "_" +
+  currentType.toLowerCase() + ".json";
+const storagePath = user.uid + "/" + backupName;
+const backupBlob = new Blob(
+  [JSON.stringify({
+    title,
+    content,
+    type: currentType,
+    createdAt
+  }, null, 2)],
+  { type: "application/json" }
 );
 
+// Store a private cloud backup in Supabase Storage.
+const { error: storageError } = await supabase.storage
+  .from("user-files")
+  .upload(storagePath, backupBlob, {
+    contentType: "application/json",
+    cacheControl: "3600",
+    upsert: false
+  });
+
+if (storageError) throw storageError;
+
+// Keep the existing Firestore document record for the current My Documents editor.
+await addDoc(
+  collection(
+    db,
+    "users",
+    user.uid,
+    "documents"
+  ),
+  {
+    title,
+    content,
+    type: currentType,
+    createdAt,
+    storagePath
+  }
+);
 
 $("saveMsg").textContent =
-"✅ Saved successfully!";
+  "✅ Saved to your account and private cloud storage!";
+if ($("cloudFileList")) await loadCloudFiles();
 
 
 }catch(e){
@@ -1557,6 +1614,7 @@ if(!user)return;
 
 
 showPage("docs");
+loadCloudFiles();
 
 $("docList").textContent =
 "Loading documents...";
@@ -1711,6 +1769,147 @@ $("docList").textContent =
 
 
 // =====================================
+// PRIVATE SUPABASE STORAGE FILES
+// =====================================
+
+function safeStorageFilename(name) {
+  const cleaned = String(name || "file")
+    .normalize("NFKC")
+    .replace(/[\\/:*?"<>|#%{}^~\\[\\]`]/g, "_")
+    .replace(/\\s+/g, "_")
+    .slice(0, 150);
+  return cleaned || "file";
+}
+
+window.uploadCloudFile = async () => {
+  const user = auth.currentUser;
+  const input = $("cloudFileInput");
+  const button = $("cloudUploadButton");
+  const file = input?.files?.[0];
+
+  if (!user) {
+    $("cloudFileStatus").textContent = "Please login first.";
+    return;
+  }
+  if (!file) {
+    $("cloudFileStatus").textContent = "Please choose a file first.";
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    $("cloudFileStatus").textContent = "File is larger than the 10 MB bucket limit.";
+    return;
+  }
+
+  const filename = Date.now() + "_" + safeStorageFilename(file.name);
+  const storagePath = user.uid + "/" + filename;
+
+  try {
+    button.disabled = true;
+    $("cloudFileStatus").textContent = "Uploading file...";
+
+    const { error } = await supabase.storage
+      .from("user-files")
+      .upload(storagePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type || "application/octet-stream"
+      });
+
+    if (error) throw error;
+
+    $("cloudFileStatus").textContent = "✅ File uploaded to your private account.";
+    input.value = "";
+    await loadCloudFiles();
+  } catch (error) {
+    console.error("Supabase upload error:", error);
+    $("cloudFileStatus").textContent =
+      "Upload failed: " + (error.message || String(error));
+  } finally {
+    button.disabled = false;
+  }
+};
+
+window.loadCloudFiles = async () => {
+  const user = auth.currentUser;
+  const list = $("cloudFileList");
+  if (!user || !list) return;
+
+  list.textContent = "Loading cloud files...";
+
+  try {
+    const { data, error } = await supabase.storage
+      .from("user-files")
+      .list(user.uid, {
+        limit: 100,
+        sortBy: { column: "created_at", order: "desc" }
+      });
+
+    if (error) throw error;
+
+    list.replaceChildren();
+
+    const files = (data || []).filter(item => item && item.name);
+    if (!files.length) {
+      list.textContent = "No cloud files uploaded yet.";
+      return;
+    }
+
+    files.forEach(item => {
+      const path = user.uid + "/" + item.name;
+      const row = document.createElement("div");
+      row.className = "saved";
+
+      const name = document.createElement("span");
+      name.textContent = item.name;
+
+      const download = document.createElement("button");
+      download.type = "button";
+      download.textContent = "⬇️ Download";
+      download.onclick = () => downloadCloudFile(path, item.name);
+
+      row.append(name, download);
+      list.appendChild(row);
+    });
+  } catch (error) {
+    console.error("Supabase list error:", error);
+    list.textContent = "Could not load cloud files: " + (error.message || String(error));
+  }
+};
+
+window.downloadCloudFile = async (storagePath, filename) => {
+  const user = auth.currentUser;
+  if (!user) {
+    $("cloudFileStatus").textContent = "Please login first.";
+    return;
+  }
+
+  try {
+    $("cloudFileStatus").textContent = "Preparing download...";
+    const { data, error } = await supabase.storage
+      .from("user-files")
+      .download(storagePath);
+
+    if (error) throw error;
+
+    const url = URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename || "download";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+    $("cloudFileStatus").textContent = "✅ Download started.";
+  } catch (error) {
+    console.error("Supabase download error:", error);
+    $("cloudFileStatus").textContent =
+      "Download failed: " + (error.message || String(error));
+  }
+};
+
+
+// =====================================
 // VOICE INPUT AND SPEECH REPLY
 // Uses browser speech features; no paid voice API.
 // Availability and voice choices depend on the device/browser.
@@ -1822,3 +2021,4 @@ if ("speechSynthesis" in window) {
 
 </body>
 </html>
+
