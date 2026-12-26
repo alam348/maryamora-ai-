@@ -1,9 +1,7 @@
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
-    return res.status(405).json({
-      error: "Method not allowed"
-    });
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
   const controller = new AbortController();
@@ -13,84 +11,43 @@ export default async function handler(req, res) {
     const {
       message,
       history = [],
-      provider = "openrouter"
+      provider = "openrouter",
+      attachments = []
     } = req.body || {};
 
-    if (typeof message !== "string" || !message.trim()) {
+    if (
+      typeof message !== "string" ||
+      !message.trim()
+    ) {
       return res.status(400).json({
         error: "Please enter a message."
       });
     }
 
-    if (!["openrouter", "openai", "gemini"].includes(provider)) {
-      return res.status(400).json({
-        error: "Unsupported AI provider."
-      });
-    }
+    const instructions =
+      "You are MARYAMORA AI, a helpful, friendly and intelligent assistant. " +
+      "Answer clearly in the same language as the user. " +
+      "Help with questions, writing, coding, translation, explanations and general tasks. " +
+      "Be accurate, direct and avoid unnecessary repetition.";
 
-    const cleanMessage = message.trim().slice(0, 12000);
-
-    const instructions = `
-You are MARYAMORA AI, a helpful, intelligent and friendly AI assistant.
-
-LANGUAGE:
-- Reply in the same language as the user.
-- Support Hindi, English, Urdu and other languages.
-- Use simple language when the user prefers simple explanations.
-
-GENERAL:
-- Give accurate, clear and useful answers.
-- Avoid unnecessary repetition.
-- Do not invent facts, sources or personal information.
-- If you are unsure, clearly say so.
-- Follow the user's actual instructions.
-
-AI WRITING:
-- Help create complete professional emails, letters, reports,
-  CVs, resumes, applications, articles and messages.
-- Improve grammar, spelling, clarity and formatting.
-- Rewrite text in professional, friendly, formal or simple tone
-  when requested.
-- Provide ready-to-use writing.
-- Do not invent names, dates, addresses or commitments.
-- Use placeholders when essential information is missing.
-
-CODING:
-- Help write, explain, debug and improve code.
-- Provide complete code when the user asks for complete code.
-- Explain where code should be placed.
-- Do not claim code was tested unless it actually was.
-
-DOCUMENTS:
-- Help users prepare Word documents, Excel spreadsheets
-  and PowerPoint presentations.
-- Give practical steps and structured content.
-
-TRANSLATION:
-- Preserve the original meaning.
-- Provide natural translations.
-
-Always be helpful, accurate and direct.
-    `.trim();
-
-    // CLEAN CHAT HISTORY
+    // CHAT HISTORY
     const validHistory = [];
 
     if (Array.isArray(history)) {
-      history.slice(-10).forEach(item => {
-        if (!item || typeof item !== "object") return;
-
-        let role = item.role;
-
-        if (role === "model") {
-          role = "assistant";
-        }
+      history.slice(-6).forEach(item => {
+        if (!item) return;
 
         const content =
           item.content ||
           item.text ||
           item.parts?.[0]?.text ||
           "";
+
+        let role = item.role;
+
+        if (role === "model") {
+          role = "assistant";
+        }
 
         if (
           typeof content === "string" &&
@@ -99,11 +56,69 @@ Always be helpful, accurate and direct.
         ) {
           validHistory.push({
             role,
-            content: content.trim().slice(0, 4000)
+            content: content.slice(0, 3000)
           });
         }
       });
     }
+
+    const cleanMessage = message.trim();
+
+    // IMAGE ATTACHMENTS
+    if (!Array.isArray(attachments) || attachments.length > 5) {
+      return res.status(400).json({
+        error: "Please attach no more than 5 images."
+      });
+    }
+
+    const imageParts = [];
+
+    for (const item of attachments) {
+      if (
+        !item ||
+        typeof item.dataUrl !== "string" ||
+        typeof item.mimeType !== "string"
+      ) continue;
+
+      const match = item.dataUrl.match(
+        /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/i
+      );
+
+      if (
+        !match ||
+        match[1].toLowerCase() !== item.mimeType.toLowerCase()
+      ) {
+        return res.status(400).json({
+          error: "One of the attached images has an unsupported format."
+        });
+      }
+
+      if (match[2].length > 4 * 1024 * 1024) {
+        return res.status(413).json({
+          error: "An attached image is too large. Please use an image under 3 MB."
+        });
+      }
+
+      imageParts.push({
+        mimeType: match[1].toLowerCase(),
+        data: match[2]
+      });
+    }
+
+    const userContent = imageParts.length
+      ? [
+          {
+            type: "text",
+            text: cleanMessage || "Please inspect the attached image(s)."
+          },
+          ...imageParts.map(image => ({
+            type: "image_url",
+            image_url: {
+              url: `data:${image.mimeType};base64,${image.data}`
+            }
+          }))
+        ]
+      : cleanMessage;
 
     const messages = [
       {
@@ -113,12 +128,12 @@ Always be helpful, accurate and direct.
       ...validHistory,
       {
         role: "user",
-        content: cleanMessage
+        content: userContent
       }
     ];
 
     // =====================================
-    // OPENROUTER - STREAMING
+    // OPENROUTER FREE AI - LIVE STREAMING
     // =====================================
 
     if (provider === "openrouter") {
@@ -135,16 +150,18 @@ Always be helpful, accurate and direct.
         {
           method: "POST",
           signal: controller.signal,
+
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${apiKey}`,
             "HTTP-Referer": "https://maryamora-ai.vercel.app",
             "X-Title": "MARYAMORA AI"
           },
+
           body: JSON.stringify({
             model: "openrouter/free",
             messages,
-            max_tokens: 1200,
+            max_tokens: 800,
             temperature: 0.5,
             stream: true,
             provider: {
@@ -185,7 +202,7 @@ Always be helpful, accurate and direct.
       const decoder = new TextDecoder();
 
       let buffer = "";
-      let hasContent = false;
+      let totalTokens = 0;
       let streamError = null;
 
       const send = data => {
@@ -229,22 +246,15 @@ Always be helpful, accurate and direct.
           data.choices?.[0]?.delta?.content;
 
         if (typeof content === "string" && content) {
-          hasContent = true;
-          send({
-            token: content
-          });
+          totalTokens++;
+          send({ token: content });
         }
 
         if (Array.isArray(content)) {
           for (const part of content) {
-            if (
-              typeof part?.text === "string" &&
-              part.text
-            ) {
-              hasContent = true;
-              send({
-                token: part.text
-              });
+            if (typeof part.text === "string") {
+              totalTokens++;
+              send({ token: part.text });
             }
           }
         }
@@ -290,13 +300,10 @@ Always be helpful, accurate and direct.
         }
 
         if (streamError) {
+          send({ error: streamError });
+        } else if (totalTokens === 0) {
           send({
-            error: streamError
-          });
-        } else if (!hasContent) {
-          send({
-            error:
-              "OpenRouter returned an empty response. Please try again."
+            error: "OpenRouter returned an empty response. Please try again."
           });
         } else {
           send({
@@ -344,13 +351,16 @@ Always be helpful, accurate and direct.
         {
           method: "POST",
           signal: controller.signal,
+
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${apiKey}`
           },
+
           body: JSON.stringify({
             model: "gpt-4.1-mini",
             instructions,
+
             input: [
               ...validHistory,
               {
@@ -358,7 +368,8 @@ Always be helpful, accurate and direct.
                 content: cleanMessage
               }
             ],
-            max_output_tokens: 1200
+
+            max_output_tokens: 800
           })
         }
       );
@@ -406,19 +417,26 @@ Always be helpful, accurate and direct.
           item.role === "assistant"
             ? "model"
             : "user",
+
         parts: [
-          {
-            text: item.content
-          }
+          { text: item.content }
         ]
       }));
 
       contents.push({
         role: "user",
+
         parts: [
           {
-            text: cleanMessage
-          }
+            text: cleanMessage || "Please inspect the attached image(s)."
+          },
+
+          ...imageParts.map(image => ({
+            inline_data: {
+              mime_type: image.mimeType,
+              data: image.data
+            }
+          }))
         ]
       });
 
@@ -427,21 +445,23 @@ Always be helpful, accurate and direct.
         {
           method: "POST",
           signal: controller.signal,
+
           headers: {
             "Content-Type": "application/json"
           },
+
           body: JSON.stringify({
             contents,
+
             systemInstruction: {
               parts: [
-                {
-                  text: instructions
-                }
+                { text: instructions }
               ]
             },
+
             generationConfig: {
               temperature: 0.5,
-              maxOutputTokens: 1200
+              maxOutputTokens: 800
             }
           })
         }
@@ -476,6 +496,14 @@ Always be helpful, accurate and direct.
       });
     }
 
+    // =====================================
+    // INVALID PROVIDER
+    // =====================================
+
+    return res.status(400).json({
+      error: "Unsupported AI provider."
+    });
+
   } catch (error) {
     console.error("MARYAMORA AI Error:", error);
 
@@ -493,7 +521,7 @@ Always be helpful, accurate and direct.
       error:
         error.name === "AbortError"
           ? "AI provider took too long. Please try again."
-          : "Server error. Please try again."
+          : "Server error: " + error.message
     });
 
   } finally {
