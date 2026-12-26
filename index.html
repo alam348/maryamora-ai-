@@ -2446,7 +2446,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       const borders = { top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border };
       const cell = (text, header = false) => new d.TableCell({
         children: [new d.Paragraph({
-          children: [new d.TextRun({ text: String(text || "").trim(), bold: header, size: 20, color: header ? "FFFFFF" : "202938" })],
+          children: [new d.TextRun({ text: String(text || "").trim().replace(/\\*\\*(.*?)\\*\\*/g, "$1").replace(/__(.*?)__/g, "$1"), bold: header, size: 20, color: header ? "FFFFFF" : "202938" })],
           spacing: { before: 50, after: 50 }
         })],
         shading: header ? { fill: "26345A" } : undefined,
@@ -2463,7 +2463,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       });
 
       const children = [];
-      // Editable company identity block; replace the placeholder with the user's real logo/name in Word.
+      // Fixed company identity and a single clean report title.
       children.push(new d.Table({
         width: { size: 100, type: d.WidthType.PERCENTAGE },
         borders,
@@ -2476,14 +2476,15 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           new d.TableCell({
             width: { size: 72, type: d.WidthType.PERCENTAGE },
             children: [
-              new d.Paragraph({ children: [new d.TextRun({ text: "[COMPANY NAME]", bold: true, size: 28, color: "26345A" })] }),
+              new d.Paragraph({ children: [new d.TextRun({ text: "AL DHOW ENGIE SOLUTIONS", bold: true, size: 28, color: "26345A" })] }),
               new d.Paragraph({ children: [new d.TextRun({ text: "Data Center Operations & Maintenance", size: 18, color: "667085" })] })
             ],
             verticalAlign: d.VerticalAlign.CENTER
           })
         ]})]
       }));
-      children.push(new d.Paragraph({ text: base, heading: d.HeadingLevel.TITLE, spacing: { before: 220, after: 160 } }));
+      const reportTitle = "DATA CENTER DAILY MAINTENANCE REPORT";
+      children.push(new d.Paragraph({ text: reportTitle, heading: d.HeadingLevel.TITLE, spacing: { before: 220, after: 160 } }));
       children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Report Details", bold: true, size: 22, color: "26345A" })], spacing: { before: 120, after: 80 } }));
       children.push(makeTable([
         ["Date", "[DD / MM / YYYY]", "Report No.", "[REPORT NUMBER]"],
@@ -2491,7 +2492,35 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         ["Technician", "[TECHNICIAN NAME]", "Reviewed By", "[ENGINEER / MANAGER]"]
       ]));
 
-      const lines = content.split(/\r?\n/);
+      // Remove repeated AI intro/title and the duplicate report-details block.
+      // Replace common sample data so fictional names/dates are not presented as real records.
+      let lines = content.split(/\r?\n/);
+      const cleanLine = value => String(value || "")
+        .replace(/\[COMPANY NAME\]/gi, "AL DHOW ENGIE SOLUTIONS")
+        .replace(/\bJohn Doe\b/gi, "[Technician Name]")
+        .replace(/\bJane Smith\b/gi, "[Assistant Technician Name]")
+        .replace(/\bENG-\d{3,}\b/g, "[Employee ID]")
+        .replace(/\bADES-DC-\d{4}-\d+\b/gi, "[Report Number]")
+        .replace(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+20\d{2}\b/gi, "[Enter Date]")
+        .replace(/\*\*(.*?)\*\*/g, "$1")
+        .replace(/__(.*?)__/g, "$1");
+      lines = lines.map(cleanLine);
+      while (lines.length && !lines[0].trim()) lines.shift();
+      // Skip AI opening lines that only repeat the company/report title.
+      while (lines.length) {
+        const first = lines[0].trim().replace(/^#+\s*/, "").replace(/[*_]/g, "").toUpperCase();
+        if (!first || first === "AL DHOW ENGIE SOLUTIONS" ||
+            first === "DATA CENTER DAILY MAINTENANCE REPORT" ||
+            /^HERE IS A .*DATA CENTER DAILY MAINTENANCE REPORT/.test(first) ||
+            /^HERE IS THE .*REPORT/.test(first)) {
+          lines.shift();
+        } else break;
+      }
+      // The exporter already creates a report-details table above; omit the AI's duplicate first details block.
+      if (lines.length && /^\s*(?:#{1,6}\s*)?(?:\d+\.\s*)?(?:GENERAL INFORMATION|REPORT DETAILS)\s*$/i.test(lines[0].trim())) {
+        lines.shift();
+        while (lines.length && !/^\s*(?:#{1,6}\s*)?\d+\.\s+/.test(lines[0].trim())) lines.shift();
+      }
       let paragraphBuffer = [];
       let tableBuffer = [];
       const flushParagraphs = () => {
@@ -2564,7 +2593,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         }]
       });
       const blob = await d.Packer.toBlob(doc);
-      officeDownloadBlob(blob, base + ".docx");
+      officeDownloadBlob(blob, "AL-DHOW-ENGIE-Daily-Maintenance-Report.docx");
       return;
     }
     if (format === "excel") {
