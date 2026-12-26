@@ -1039,30 +1039,57 @@ window.sendMessage = async()=>{
     loadingMessage.appendChild(document.createElement("br"));
     loadingMessage.appendChild(listenButton);
 
-    // Put export actions directly inside this AI reply. This keeps the
-    // buttons attached to the correct answer and visible on mobile.
-    const fileBar = document.createElement("div");
-    fileBar.className = "office-file-actions";
-    fileBar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:12px;background:#20203a;border:1px solid #51436f;border-radius:12px;width:100%;box-sizing:border-box";
-    const fileLabel = document.createElement("strong");
-    fileLabel.textContent = "📁 Create a file from this AI answer:";
-    fileLabel.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:14px";
-    fileBar.appendChild(fileLabel);
+    // Always attach export buttons directly to this AI message.
+    // This keeps them visible on mobile even if the separate toolbar is below
+    // the scrollable messages container or hidden by a layout rule.
+    const inlineExportBar = document.createElement("div");
+    inlineExportBar.className = "office-file-actions";
+    inlineExportBar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;width:100%;";
+    const inlineExportLabel = document.createElement("div");
+    inlineExportLabel.textContent = "📁 Create a file from this answer:";
+    inlineExportLabel.style.cssText = "width:100%;color:#c5a6ff;font-size:14px;font-weight:600;";
+    inlineExportBar.appendChild(inlineExportLabel);
     [
-      ["📝 Download Word", "word"],
-      ["📊 Download Excel", "excel"],
-      ["📄 Save as PDF", "pdf"],
-      ["📽️ Download PowerPoint", "pptx"]
+      ["📝 Word", "word"],
+      ["📊 Excel", "excel"],
+      ["📄 PDF", "pdf"],
+      ["📽️ PowerPoint", "pptx"]
     ].forEach(([label, format]) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "small-btn";
-      button.textContent = label;
-      button.style.cssText = "min-height:42px;padding:10px 12px;white-space:normal";
-      button.onclick = () => createOfficeFileFromAnswer(answer, format);
-      fileBar.appendChild(button);
+      const exportButton = document.createElement("button");
+      exportButton.type = "button";
+      exportButton.className = "small-btn";
+      exportButton.textContent = label;
+      exportButton.style.cssText = "display:inline-flex;min-height:42px;padding:10px 12px;margin:3px 4px 3px 0;";
+      exportButton.addEventListener("click", () => window.createOfficeFileFromAnswer(answer, format));
+      inlineExportBar.appendChild(exportButton);
     });
-    loadingMessage.appendChild(fileBar);
+    loadingMessage.appendChild(inlineExportBar);
+
+    // Keep export controls outside the scrollable message list so they
+    // remain visible on mobile after the AI finishes responding.
+    const fileBar = $("officeExportToolbar");
+    if (fileBar) {
+      fileBar.replaceChildren();
+      fileBar.style.display = "flex";
+      const fileLabel = document.createElement("strong");
+      fileLabel.textContent = "Create a file from the latest AI answer:";
+      fileLabel.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:14px";
+      fileBar.appendChild(fileLabel);
+      [
+        ["📝 Download Word", "word"],
+        ["📊 Download Excel", "excel"],
+        ["📄 Save as PDF", "pdf"],
+        ["📽️ Download PowerPoint", "pptx"]
+      ].forEach(([label, format]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "small-btn";
+        button.textContent = label;
+        button.style.cssText = "min-height:42px;padding:10px 12px";
+        button.onclick = () => createOfficeFileFromAnswer(answer, format);
+        fileBar.appendChild(button);
+      });
+    }
 
     if(voiceReplyEnabled) speakText(answer);
 
