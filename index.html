@@ -2438,7 +2438,7 @@ async function loadDocxLibrary() {
 window.createOfficeFileFromAnswer = async (answer, format) => {
   const content = String(answer || "").trim();
   if (!content) { alert("There is no AI response to export."); return; }
-  const base = officeSafeFilename((content.split("\n").find(line => line.trim()) || "MARYAMORA-AI-Document").replace(/^#+\s*/, "").replace(/[*_]/g, "").slice(0, 55));
+  const base = officeSafeFilename("AL-DHOW-ENGIE-Daily-Maintenance-Report");
   try {
     if (format === "word") {
       const d = await loadDocxLibrary();
@@ -2446,7 +2446,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       const borders = { top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border };
       const cell = (text, header = false) => new d.TableCell({
         children: [new d.Paragraph({
-          children: [new d.TextRun({ text: String(text || "").trim().replace(/\\*\\*(.*?)\\*\\*/g, "$1").replace(/__(.*?)__/g, "$1"), bold: header, size: 20, color: header ? "FFFFFF" : "202938" })],
+          children: [new d.TextRun({ text: String(text || "").trim(), bold: header, size: 20, color: header ? "FFFFFF" : "202938" })],
           spacing: { before: 50, after: 50 }
         })],
         shading: header ? { fill: "26345A" } : undefined,
@@ -2463,7 +2463,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       });
 
       const children = [];
-      // Fixed company identity and a single clean report title.
+      // Editable company identity block; replace the placeholder with the user's real logo/name in Word.
       children.push(new d.Table({
         width: { size: 100, type: d.WidthType.PERCENTAGE },
         borders,
@@ -2483,44 +2483,36 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           })
         ]})]
       }));
-      const reportTitle = "DATA CENTER DAILY MAINTENANCE REPORT";
-      children.push(new d.Paragraph({ text: reportTitle, heading: d.HeadingLevel.TITLE, spacing: { before: 220, after: 160 } }));
-      children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Report Details", bold: true, size: 22, color: "26345A" })], spacing: { before: 120, after: 80 } }));
-      children.push(makeTable([
-        ["Date", "[DD / MM / YYYY]", "Report No.", "[REPORT NUMBER]"],
-        ["Site / Data Center", "[SITE NAME]", "Shift", "[DAY / NIGHT]"],
-        ["Technician", "[TECHNICIAN NAME]", "Reviewed By", "[ENGINEER / MANAGER]"]
-      ]));
+      children.push(new d.Paragraph({ text: "DATA CENTER DAILY MAINTENANCE REPORT", heading: d.HeadingLevel.TITLE, spacing: { before: 220, after: 160 } }));
 
-      // Remove repeated AI intro/title and the duplicate report-details block.
-      // Replace common sample data so fictional names/dates are not presented as real records.
-      let lines = content.split(/\r?\n/);
-      const cleanLine = value => String(value || "")
-        .replace(/\[COMPANY NAME\]/gi, "AL DHOW ENGIE SOLUTIONS")
-        .replace(/\bJohn Doe\b/gi, "[Technician Name]")
-        .replace(/\bJane Smith\b/gi, "[Assistant Technician Name]")
-        .replace(/\bENG-\d{3,}\b/g, "[Employee ID]")
-        .replace(/\bADES-DC-\d{4}-\d+\b/gi, "[Report Number]")
-        .replace(/\b(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+20\d{2}\b/gi, "[Enter Date]")
-        .replace(/\*\*(.*?)\*\*/g, "$1")
-        .replace(/__(.*?)__/g, "$1");
-      lines = lines.map(cleanLine);
-      while (lines.length && !lines[0].trim()) lines.shift();
-      // Skip AI opening lines that only repeat the company/report title.
-      while (lines.length) {
-        const first = lines[0].trim().replace(/^#+\s*/, "").replace(/[*_]/g, "").toUpperCase();
-        if (!first || first === "AL DHOW ENGIE SOLUTIONS" ||
-            first === "DATA CENTER DAILY MAINTENANCE REPORT" ||
-            /^HERE IS A .*DATA CENTER DAILY MAINTENANCE REPORT/.test(first) ||
-            /^HERE IS THE .*REPORT/.test(first)) {
-          lines.shift();
-        } else break;
-      }
-      // The exporter already creates a report-details table above; omit the AI's duplicate first details block.
-      if (lines.length && /^\s*(?:#{1,6}\s*)?(?:\d+\.\s*)?(?:GENERAL INFORMATION|REPORT DETAILS)\s*$/i.test(lines[0].trim())) {
-        lines.shift();
-        while (lines.length && !/^\s*(?:#{1,6}\s*)?\d+\.\s+/.test(lines[0].trim())) lines.shift();
-      }
+      // Remove AI preambles and repeated report headings; never retain invented sample identities.
+      const lines = content.split(/\r?\n/)
+        .map(raw => raw
+          .replace(/\bJohn Doe\b/gi, "________________")
+          .replace(/\bJane Smith\b/gi, "________________")
+          .replace(/\bOctober 24, 2023\b/gi, "[DATE]")
+          .replace(/\bADES-DC-2023-1024\b/gi, "[REPORT NUMBER]")
+          .replace(/\[COMPANY NAME\]/gi, "AL DHOW ENGIE SOLUTIONS")
+        )
+        .filter(raw => {
+          const clean = raw.trim().replace(/^#+\s*/, "").replace(/[\*_]/g, "").trim();
+          if (!clean) return true;
+          if (/^(here is|below is|this is)\b/i.test(clean)) return false;
+          if (/^AL DHOW ENGIE SOLUTIONS$/i.test(clean)) return false;
+          if (/^DATA CENTER DAILY MAINTENANCE REPORT$/i.test(clean)) return false;
+          return true;
+        });
+i, "AL DHOW ENGIE SOLUTIONS")
+        )
+        .filter(raw => {
+          const clean = raw.trim().replace(/^#+\\s*/, "").replace(/[\\*_]/g, "").trim();
+          if (!clean) return true;
+          if (/^(?:[-*_]{3,}|[*_])$/.test(clean)) return false;
+          if (/^(here is|below is|this is)\\b/i.test(clean)) return false;
+          if (/^AL DHOW ENGIE SOLUTIONS$/i.test(clean)) return false;
+          if (/^DATA CENTER DAILY MAINTENANCE REPORT$/i.test(clean)) return false;
+          return true;
+        });
       let paragraphBuffer = [];
       let tableBuffer = [];
       const flushParagraphs = () => {
@@ -2593,7 +2585,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         }]
       });
       const blob = await d.Packer.toBlob(doc);
-      officeDownloadBlob(blob, "AL-DHOW-ENGIE-Daily-Maintenance-Report.docx");
+      officeDownloadBlob(blob, base + ".docx");
       return;
     }
     if (format === "excel") {
