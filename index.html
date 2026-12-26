@@ -1039,31 +1039,30 @@ window.sendMessage = async()=>{
     loadingMessage.appendChild(document.createElement("br"));
     loadingMessage.appendChild(listenButton);
 
-    // Keep export controls outside the scrollable message list so they
-    // remain visible on mobile after the AI finishes responding.
-    const fileBar = $("officeExportToolbar");
-    if (fileBar) {
-      fileBar.replaceChildren();
-      fileBar.style.display = "flex";
-      const fileLabel = document.createElement("strong");
-      fileLabel.textContent = "Create a file from the latest AI answer:";
-      fileLabel.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:14px";
-      fileBar.appendChild(fileLabel);
-      [
-        ["📝 Download Word", "word"],
-        ["📊 Download Excel", "excel"],
-        ["📄 Save as PDF", "pdf"],
-        ["📽️ Download PowerPoint", "pptx"]
-      ].forEach(([label, format]) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "small-btn";
-        button.textContent = label;
-        button.style.cssText = "min-height:42px;padding:10px 12px";
-        button.onclick = () => createOfficeFileFromAnswer(answer, format);
-        fileBar.appendChild(button);
-      });
-    }
+    // Put export actions directly inside this AI reply. This keeps the
+    // buttons attached to the correct answer and visible on mobile.
+    const fileBar = document.createElement("div");
+    fileBar.className = "office-file-actions";
+    fileBar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding:12px;background:#20203a;border:1px solid #51436f;border-radius:12px;width:100%;box-sizing:border-box";
+    const fileLabel = document.createElement("strong");
+    fileLabel.textContent = "📁 Create a file from this AI answer:";
+    fileLabel.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:14px";
+    fileBar.appendChild(fileLabel);
+    [
+      ["📝 Download Word", "word"],
+      ["📊 Download Excel", "excel"],
+      ["📄 Save as PDF", "pdf"],
+      ["📽️ Download PowerPoint", "pptx"]
+    ].forEach(([label, format]) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "small-btn";
+      button.textContent = label;
+      button.style.cssText = "min-height:42px;padding:10px 12px;white-space:normal";
+      button.onclick = () => createOfficeFileFromAnswer(answer, format);
+      fileBar.appendChild(button);
+    });
+    loadingMessage.appendChild(fileBar);
 
     if(voiceReplyEnabled) speakText(answer);
 
