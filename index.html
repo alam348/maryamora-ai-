@@ -192,6 +192,7 @@ td input{border:0;margin:0;min-width:80px}
 </select>
 
 <div id="messages"></div>
+<div id="officeExportToolbar" class="office-file-actions" style="display:none;flex-wrap:wrap;gap:8px;margin:10px 0;padding:12px;background:#20203a;border:1px solid #51436f;border-radius:12px"></div>
 
 <textarea id="prompt" rows="4"
 placeholder="Write your message..."
@@ -726,6 +727,9 @@ name==="AI Chat"
 
 
 window.newChat = ()=>{
+  const exportToolbar = document.getElementById("officeExportToolbar");
+  if (exportToolbar) { exportToolbar.style.display = "none"; exportToolbar.replaceChildren(); }
+
 
 chatHistory = [];
 chatAttachments = [];
@@ -1035,28 +1039,31 @@ window.sendMessage = async()=>{
     loadingMessage.appendChild(document.createElement("br"));
     loadingMessage.appendChild(listenButton);
 
-    // Let users turn an AI response into a downloadable office file.
-    const fileBar = document.createElement("div");
-    fileBar.className = "office-file-actions";
-    fileBar.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:10px";
-    const fileLabel = document.createElement("span");
-    fileLabel.textContent = "Create file from this answer:";
-    fileLabel.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:13px";
-    fileBar.appendChild(fileLabel);
-    [
-      ["📝 Word", "word"],
-      ["📊 Excel", "excel"],
-      ["📄 PDF", "pdf"],
-      ["📽️ PowerPoint", "pptx"]
-    ].forEach(([label, format]) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "small-btn";
-      button.textContent = label;
-      button.onclick = () => createOfficeFileFromAnswer(answer, format);
-      fileBar.appendChild(button);
-    });
-    loadingMessage.appendChild(fileBar);
+    // Keep export controls outside the scrollable message list so they
+    // remain visible on mobile after the AI finishes responding.
+    const fileBar = $("officeExportToolbar");
+    if (fileBar) {
+      fileBar.replaceChildren();
+      fileBar.style.display = "flex";
+      const fileLabel = document.createElement("strong");
+      fileLabel.textContent = "Create a file from the latest AI answer:";
+      fileLabel.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:14px";
+      fileBar.appendChild(fileLabel);
+      [
+        ["📝 Download Word", "word"],
+        ["📊 Download Excel", "excel"],
+        ["📄 Save as PDF", "pdf"],
+        ["📽️ Download PowerPoint", "pptx"]
+      ].forEach(([label, format]) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "small-btn";
+        button.textContent = label;
+        button.style.cssText = "min-height:42px;padding:10px 12px";
+        button.onclick = () => createOfficeFileFromAnswer(answer, format);
+        fileBar.appendChild(button);
+      });
+    }
 
     if(voiceReplyEnabled) speakText(answer);
 
