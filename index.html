@@ -191,6 +191,8 @@ td input{border:0;margin:0;min-width:80px}
 <p style="color:#aaa;font-size:13px">Write naturally in your own words. MARYAMORA AI will improve your text in the style you choose.</p>
 <label for="writingTone">Choose writing style</label>
 <select id="writingTone"><option>Professional</option><option>Social</option><option>Casual</option><option>Polite</option><option>Emoji</option><option>Normal</option></select>
+<label for="writingMode">What would you like AI to do?</label>
+<select id="writingMode"><option value="rewrite">Rewrite</option><option value="grammar">Improve Grammar</option><option value="expand">Expand Text</option></select>
 <label for="writingLanguage">Output language</label>
 <select id="writingLanguage"><option>English</option><option>Hindi</option><option>Urdu</option><option>Arabic</option><option>Bengali</option></select>
 <label for="writingDetails">Your text / message</label>
@@ -786,7 +788,13 @@ window.generateWritingDraft = () => {
   const details = $("writingDetails").value.trim();
   if (!details) { $("writingStatus").textContent = "Please enter the text you want me to improve."; $("writingDetails").focus(); return; }
   const tone = $("writingTone").value;
+  const mode = $("writingMode") ? $("writingMode").value : "rewrite";
   const language = $("writingLanguage").value;
+  const modeGuide = {
+    rewrite: "Rewrite and polish the text while keeping it concise and close to the original length. Do not turn a short sentence into an email, report or long explanation unless the user asks.",
+    grammar: "Only correct spelling, grammar, punctuation and awkward phrasing. Keep the original wording, meaning, structure and length as much as possible. Do not add a subject line, greeting, explanation or new content.",
+    expand: "Expand the text into a clearer, more detailed version while preserving the user's meaning. Add structure or examples only when they follow directly from the supplied information. Never invent facts, readings, dates, names, results or commitments."
+  };
   const toneGuide = {
     "Professional": "Use polished, clear, workplace-ready language. Suitable for office messages, reports and business communication.",
     "Social": "Make it engaging and natural for social media. Keep it appropriate to the context.",
@@ -796,11 +804,13 @@ window.generateWritingDraft = () => {
     "Normal": "Use simple, natural and grammatically correct language without making it overly formal."
   };
   const instruction = [
-    "Rewrite and improve the user's text in " + language + ".",
+    "Task: " + (mode === "grammar" ? "Improve Grammar" : mode === "expand" ? "Expand Text" : "Rewrite") + ".",
+    modeGuide[mode] || modeGuide.rewrite,
+    "Write the result in " + language + ".",
     "Selected writing style: " + tone + ". " + (toneGuide[tone] || "Use clear, natural language."),
-    "Correct spelling, grammar, punctuation and sentence structure while preserving the original meaning and intent.",
-    "Do not add facts, dates, names, promises or details that the user did not provide.",
-    "Return only the improved text. Do not add an introduction, explanation, headings or quotation marks unless they are useful in the original context.",
+    "Preserve the user's original meaning and intent.",
+    "Do not add facts, dates, names, promises, readings, results or details that the user did not provide.",
+    "Return only the finished text. Do not add an introduction, explanation or commentary. Add headings or a subject line only if the original text or requested task calls for them.",
     "Use clean plain-text formatting. Do not show Markdown markers such as **, ### or ---.",
     "User's original text:\n" + details
   ].join("\n\n");
