@@ -62,6 +62,8 @@ td input{border:0;margin:0;min-width:80px}
 .small-btn{padding:8px;font-size:12px}
 .ai-provider-label{display:block;color:#b99aff;margin-top:12px;font-weight:bold}
 
+#aiWritingPanel label{display:block;color:#c5a6ff;font-size:13px;margin-top:8px}
+#aiWritingPanel input,#aiWritingPanel textarea,#aiWritingPanel select{margin-top:4px}
 /* MARYAMORA OFFICE WORKSPACE additions */
 .office-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
 .office-action{background:#20203a;border:1px solid #51436f;border-radius:12px;padding:14px;cursor:pointer}
@@ -183,6 +185,17 @@ td input{border:0;margin:0;min-width:80px}
 <section id="chatPage" style="display:none">
 <div class="panel">
 <h2 id="toolTitle" class="purple">AI Chat</h2>
+
+<div id="aiWritingPanel" class="panel" style="display:none;margin:12px 0;background:#20203a;border:1px solid #51436f">
+<h3 class="purple" style="margin-top:0">✍️ Professional AI Writing Studio</h3>
+<p style="color:#aaa;font-size:13px">Choose a document type, enter your topic and generate a structured professional draft.</p>
+<label for="writingType">Document type</label>
+<select id="writingType"><option>Professional report</option><option>Daily maintenance report</option><option>Email or formal letter</option><option>SOP / procedure</option><option>Method statement / RAMS</option><option>Meeting minutes</option><option>Project proposal</option><option>Study notes</option><option>General document</option></select>
+<div class="office-form"><div><label for="writingTone">Writing tone</label><select id="writingTone"><option>Professional</option><option>Formal</option><option>Simple and clear</option><option>Technical</option><option>Academic</option></select></div><div><label for="writingLanguage">Language</label><select id="writingLanguage"><option>English</option><option>Hindi</option><option>Urdu</option><option>Arabic</option><option>Bengali</option></select></div></div>
+<label for="writingTopic">Document title / topic</label><input id="writingTopic" placeholder="Example: Monthly Chiller Preventive Maintenance Report">
+<label for="writingDetails">Key details / instructions</label><textarea id="writingDetails" rows="4" placeholder="Enter facts, dates, equipment readings, names or points to include. Do not enter passwords or confidential keys."></textarea>
+<button type="button" onclick="generateWritingDraft()">✨ Generate Professional Draft</button><button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button><p id="writingStatus" class="purple" aria-live="polite"></p>
+</div>
 
 <label class="ai-provider-label" for="aiProvider">Choose AI Assistant</label>
 <select id="aiProvider">
@@ -449,6 +462,7 @@ const $ = id => document.getElementById(id);
 
 let currentType = "Word";
 let chatHistory = [];
+let lastAIAnswer = "";
 let isSending = false;
 
 let excelData = Array.from(
@@ -711,6 +725,9 @@ showPage("chatPage");
 $("toolTitle").textContent = name;
 
 chatHistory = [];
+lastAIAnswer = "";
+const writingPanel = $("aiWritingPanel");
+if (writingPanel) writingPanel.style.display = name === "AI Writing" ? "block" : "none";
 
 $("messages").replaceChildren();
 
@@ -732,6 +749,9 @@ window.newChat = ()=>{
 
 
 chatHistory = [];
+lastAIAnswer = "";
+const writingPanel = $("aiWritingPanel");
+if (writingPanel) writingPanel.style.display = "none";
 chatAttachments = [];
 renderAttachmentPreview();
 
@@ -747,6 +767,44 @@ $("prompt").placeholder = "Write your message...";
 
 };
 
+
+// =====================================
+// AI WRITING STUDIO
+// =====================================
+window.generateWritingDraft = () => {
+  const topic = $("writingTopic").value.trim();
+  const details = $("writingDetails").value.trim();
+  if (!topic) { $("writingStatus").textContent = "Please enter a document title or topic."; $("writingTopic").focus(); return; }
+  const instruction = [
+    "Create a complete, polished " + $("writingType").value + " in " + $("writingLanguage").value + ".",
+    "Title/topic: " + topic,
+    "Tone: " + $("writingTone").value + ".",
+    "Use a professional structure with a clear title, suitable headings, concise paragraphs and useful bullet points where appropriate.",
+    "Return the finished document only. Do not add conversational introductions.",
+    "Do not invent dates, names, readings, approvals, incidents, results or other facts. If an essential detail is missing, use a clear [PLACEHOLDER] or state that it was not provided.",
+    "Use clean formatting. Avoid Markdown symbols such as **, __, ### and horizontal separator lines. Use tables only when useful.",
+    details ? "User-provided details:\n" + details : "No additional details were supplied; do not fabricate facts."
+  ].join("\n\n");
+  $("prompt").value = instruction;
+  $("writingStatus").textContent = "Generating your document...";
+  sendMessage();
+};
+window.clearWritingForm = () => { ["writingTopic", "writingDetails"].forEach(id => $(id).value = ""); $("writingStatus").textContent = "Writing form cleared."; };
+window.openLatestWritingInWord = () => {
+  if (!lastAIAnswer.trim()) { alert("Generate a draft first."); return; }
+  const name = $("writingTopic").value || "MARYAMORA-AI-Document";
+  openEditor("Word"); $("docName").value = officeSafeFilename(name);
+  $("wordContent").value = cleanOfficeText(lastAIAnswer);
+  $("saveMsg").textContent = "Draft added to Word editor. Review it before saving or downloading.";
+};
+function cleanOfficeText(value) {
+  return String(value || "").replace(/```[a-zA-Z0-9_-]*\s*([\s\S]*?)```/g, "$1")
+    .replace(/^\s*[-*_]{3,}\s*$/gm, "").replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1")
+    .replace(/\*(.*?)\*/g, "$1").replace(/_(.*?)_/g, "$1")
+    .replace(/^\s*>\s?/gm, "").replace(/^\s*[-*+]\s+/gm, "• ")
+    .replace(/\n{3,}/g, "\n\n").trim();
+}
 
 // =====================================
 // AI CHAT - GEMINI + OPENAI CONNECTION
@@ -1030,6 +1088,9 @@ window.sendMessage = async()=>{
       updateAnswer();
     }
 
+    lastAIAnswer = answer;
+    if ($("writingStatus") && $("aiWritingPanel").style.display !== "none") $("writingStatus").textContent = "Draft generated. Review the response below, then open it in Word or download it.";
+
     const listenButton = document.createElement("button");
     listenButton.type = "button";
     listenButton.className = "small-btn";
@@ -1049,6 +1110,13 @@ window.sendMessage = async()=>{
     inlineExportLabel.textContent = "📁 Create a file from this answer:";
     inlineExportLabel.style.cssText = "width:100%;color:#c5a6ff;font-size:14px;font-weight:600;";
     inlineExportBar.appendChild(inlineExportLabel);
+    if ($("toolTitle").textContent === "AI Writing") {
+      const openWordButton = document.createElement("button");
+      openWordButton.type = "button"; openWordButton.className = "small-btn";
+      openWordButton.textContent = "✍️ Open in Word Editor";
+      openWordButton.onclick = () => openLatestWritingInWord();
+      inlineExportBar.appendChild(openWordButton);
+    }
     [
       ["📝 Word", "word"],
       ["📊 Excel", "excel"],
@@ -2438,7 +2506,8 @@ async function loadDocxLibrary() {
 window.createOfficeFileFromAnswer = async (answer, format) => {
   const content = String(answer || "").trim();
   if (!content) { alert("There is no AI response to export."); return; }
-  const base = officeSafeFilename("AL-DHOW-ENGIE-Daily-Maintenance-Report");
+  const firstUsefulLine = cleanOfficeText(content).split(/\r?\n/).map(line => line.trim()).find(line => line && line.length > 2) || "MARYAMORA-AI-Document";
+  const base = officeSafeFilename((document.getElementById("docName") && document.getElementById("docName").value) || firstUsefulLine.replace(/[•|].*$/, "").slice(0, 70));
   try {
     if (format === "word") {
       const d = await loadDocxLibrary();
@@ -2463,27 +2532,9 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       });
 
       const children = [];
-      // Editable company identity block; replace the placeholder with the user's real logo/name in Word.
-      children.push(new d.Table({
-        width: { size: 100, type: d.WidthType.PERCENTAGE },
-        borders,
-        rows: [new d.TableRow({ children: [
-          new d.TableCell({
-            width: { size: 28, type: d.WidthType.PERCENTAGE },
-            children: [new d.Paragraph({ children: [new d.TextRun({ text: "COMPANY LOGO", bold: true, size: 22, color: "26345A" })], alignment: d.AlignmentType.CENTER })],
-            verticalAlign: d.VerticalAlign.CENTER
-          }),
-          new d.TableCell({
-            width: { size: 72, type: d.WidthType.PERCENTAGE },
-            children: [
-              new d.Paragraph({ children: [new d.TextRun({ text: "AL DHOW ENGIE SOLUTIONS", bold: true, size: 28, color: "26345A" })] }),
-              new d.Paragraph({ children: [new d.TextRun({ text: "Data Center Operations & Maintenance", size: 18, color: "667085" })] })
-            ],
-            verticalAlign: d.VerticalAlign.CENTER
-          })
-        ]})]
-      }));
-      children.push(new d.Paragraph({ text: "DATA CENTER DAILY MAINTENANCE REPORT", heading: d.HeadingLevel.TITLE, spacing: { before: 220, after: 160 } }));
+      // Neutral professional document header; no company identity is invented.
+      children.push(new d.Paragraph({ children: [new d.TextRun({ text: "MARYAMORA AI", bold: true, size: 24, color: "26345A" })], alignment: d.AlignmentType.CENTER, spacing: { after: 80 } }));
+      children.push(new d.Paragraph({ children: [new d.TextRun({ text: base.replace(/-/g, " "), bold: true, size: 30, color: "26345A" })], alignment: d.AlignmentType.CENTER, spacing: { after: 260 } }));
 
       // Remove AI preambles and repeated report headings; never retain invented sample identities.
       const lines = content.split(/\r?\n/)
@@ -2492,14 +2543,13 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           .replace(/\bJane Smith\b/gi, "________________")
           .replace(/\bOctober 24, 2023\b/gi, "[DATE]")
           .replace(/\bADES-DC-2023-1024\b/gi, "[REPORT NUMBER]")
-          .replace(/\[COMPANY NAME\]/gi, "AL DHOW ENGIE SOLUTIONS")
         )
         .filter(raw => {
           const clean = raw.trim().replace(/^#+\s*/, "").replace(/[\*_]/g, "").trim();
           if (!clean) return true;
           if (/^(here is|below is|this is)\b/i.test(clean)) return false;
-          if (/^AL DHOW ENGIE SOLUTIONS$/i.test(clean)) return false;
-          if (/^DATA CENTER DAILY MAINTENANCE REPORT$/i.test(clean)) return false;
+          if (/^MARYAMORA AI$/i.test(clean)) return false;
+          if (/^[-*_]{3,}$/.test(clean)) return false;
           return true;
         });
       let paragraphBuffer = [];
@@ -2551,19 +2601,6 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       flushTable();
       flushParagraphs();
 
-      children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Technician Remarks", bold: true, size: 22, color: "26345A" })], spacing: { before: 220, after: 100 } }));
-      children.push(new d.Paragraph({ text: "[Enter observations, abnormalities, corrective actions and pending issues]", spacing: { after: 180 } }));
-      children.push(new d.Table({
-        width: { size: 100, type: d.WidthType.PERCENTAGE },
-        borders,
-        rows: [
-          new d.TableRow({ children: [
-            new d.TableCell({ children: [new d.Paragraph({ text: "Prepared By: ______________________" }), new d.Paragraph({ text: "Technician Signature: ______________" }), new d.Paragraph({ text: "Date / Time: ______________________" })] }),
-            new d.TableCell({ children: [new d.Paragraph({ text: "Checked By: ______________________" }), new d.Paragraph({ text: "Engineer / Manager: _______________" }), new d.Paragraph({ text: "Date / Time: ______________________" })] })
-          ]})
-        ]
-      }));
-
       const doc = new d.Document({
         creator: "MARYAMORA AI",
         title: base,
@@ -2579,7 +2616,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
     }
     if (format === "excel") {
       if (!window.XLSX) throw new Error("Excel library is not loaded. Refresh and try again.");
-      const rows = content.split(/\r?\n/).map(line => {
+      const rows = cleanOfficeText(content).split(/\r?\n/).map(line => {
         const clean = line.replace(/^\s*[-*•#]+\s*/, "").trim();
         if (!clean) return null;
         if (clean.includes("|")) {
@@ -2596,7 +2633,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
     if (format === "pdf") {
       const printWindow = window.open("", "_blank");
       if (!printWindow) throw new Error("Please allow pop-ups to create the PDF.");
-      const safe = content.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const safe = cleanOfficeText(content).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
       printWindow.document.write("<!doctype html><html><head><meta charset='utf-8'><title>" + base + "</title><style>body{font:12pt Arial,sans-serif;line-height:1.5;padding:28px;white-space:pre-wrap}h1{font-size:18pt}</style></head><body><h1>" + base + "</h1>" + safe + "</body></html>");
       printWindow.document.close();
       printWindow.focus();
