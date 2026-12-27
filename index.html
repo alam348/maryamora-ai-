@@ -194,9 +194,26 @@ td input{border:0;margin:0;min-width:80px}
 <label for="writingMode">What would you like AI to do?</label>
 <select id="writingMode"><option value="rewrite">Rewrite</option><option value="grammar">Improve Grammar</option><option value="expand">Expand Text</option></select>
 <label for="writingLanguage">Output language</label>
-<select id="writingLanguage"><option>English</option><option>Hindi</option><option>Urdu</option><option>Arabic</option><option>Bengali</option></select>
+<select id="writingLanguage"><option>English</option><option>Hindi</option><option>Urdu</option><option>Arabic</option><option>Bengali</option><option>Tamil</option><option>Kannada</option><option>Malayalam</option><option>Odia</option><option>Gujarati</option><option>Punjabi</option></select>
 <label for="writingDetails">Your text / message</label>
 <textarea id="writingDetails" rows="6" placeholder="Type or paste your message here. Example: Chiller preventive maintenance completed successfully."></textarea>
+<div class="writing-voice-controls" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
+  <select id="writingVoiceLanguage" aria-label="Voice typing language" style="flex:1;min-width:130px;margin:0">
+    <option value="en-US">🎙️ English</option>
+    <option value="hi-IN">🎙️ Hindi</option>
+    <option value="ur-PK">🎙️ Urdu</option>
+    <option value="ar-SA">🎙️ Arabic</option>
+    <option value="ta-IN">🎙️ Tamil</option>
+    <option value="kn-IN">🎙️ Kannada</option>
+    <option value="ml-IN">🎙️ Malayalam</option>
+    <option value="or-IN">🎙️ Odia</option>
+    <option value="gu-IN">🎙️ Gujarati</option>
+    <option value="pa-IN">🎙️ Punjabi</option>
+  </select>
+  <button id="writingMicButton" type="button" onclick="startWritingVoiceTyping()">🎤 Speak to Type</button>
+  <button id="writingStopButton" type="button" onclick="stopWritingVoiceTyping()" style="display:none;background:#8b3445">⏹ Stop</button>
+</div>
+<p id="writingVoiceStatus" class="purple" aria-live="polite" style="font-size:12px;margin:6px 0">Tap Speak to Type and dictate your text.</p>
 <input id="writingTopic" type="hidden" value="MARYAMORA-AI-Writing">
 <div class="panel" style="margin-top:12px;padding:12px;background:#171729;border:1px solid #51436f">
   <h4 class="purple" style="margin:0 0 8px">🏢 Your Company Branding (Optional)</h4>
@@ -2370,6 +2387,98 @@ window.downloadCloudFile = async (storagePath, filename) => {
 // Uses browser speech features; no paid voice API.
 // Availability and voice choices depend on the device/browser.
 // =====================================
+
+
+// Dedicated voice typing for the AI Writing text area.
+// Kept separate from the existing AI Chat microphone.
+let writingRecognition = null;
+let writingVoiceActive = false;
+let writingVoiceBase = "";
+let writingVoiceFinal = "";
+let writingVoiceStart = 0;
+let writingVoiceEnd = 0;
+
+window.startWritingVoiceTyping = () => {
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const status = $("writingVoiceStatus");
+  const field = $("writingDetails");
+  if (!field) return;
+  if (!SpeechRecognitionAPI) {
+    if (status) status.textContent = "Voice typing is not supported in this browser. Please try Chrome on Android.";
+    return;
+  }
+  if (writingVoiceActive && writingRecognition) {
+    writingRecognition.stop();
+    return;
+  }
+
+  writingVoiceBase = field.value || "";
+  writingVoiceStart = typeof field.selectionStart === "number" ? field.selectionStart : writingVoiceBase.length;
+  writingVoiceEnd = typeof field.selectionEnd === "number" ? field.selectionEnd : writingVoiceStart;
+  writingVoiceFinal = "";
+
+  const separator = writingVoiceStart > 0 && !/\s$/.test(writingVoiceBase.slice(0, writingVoiceStart)) ? " " : "";
+  const language = $("writingVoiceLanguage")?.value || "en-US";
+  writingRecognition = new SpeechRecognitionAPI();
+  writingRecognition.lang = language;
+  writingRecognition.interimResults = true;
+  writingRecognition.continuous = true;
+
+  writingRecognition.onstart = () => {
+    writingVoiceActive = true;
+    if ($("writingMicButton")) $("writingMicButton").textContent = "🎙️ Listening...";
+    if ($("writingStopButton")) $("writingStopButton").style.display = "inline-block";
+    if (status) status.textContent = "Listening in " + language + ". Speak now; your words will appear here.";
+  };
+
+  writingRecognition.onresult = event => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      const transcript = result[0] && result[0].transcript ? result[0].transcript : "";
+      if (result.isFinal) writingVoiceFinal += transcript;
+      else interim += transcript;
+    }
+    const spoken = (writingVoiceFinal + interim).trim();
+    const before = writingVoiceBase.slice(0, writingVoiceStart);
+    const after = writingVoiceBase.slice(writingVoiceEnd);
+    const joiner = separator && spoken ? separator : "";
+    field.value = before + joiner + spoken + after;
+    const cursor = (before + joiner + spoken).length;
+    field.setSelectionRange(cursor, cursor);
+  };
+
+  writingRecognition.onerror = event => {
+    if (status) {
+      const reason = event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in your browser settings." :
+        event.error === "no-speech" ? "No speech detected. Tap Speak to Type and try again." :
+        "Voice typing error: " + (event.error || "unknown error") + ".";
+      status.textContent = reason;
+    }
+  };
+
+  writingRecognition.onend = () => {
+    writingVoiceActive = false;
+    if ($("writingMicButton")) $("writingMicButton").textContent = "🎤 Speak to Type";
+    if ($("writingStopButton")) $("writingStopButton").style.display = "none";
+    if (status && writingVoiceFinal.trim()) status.textContent = "Voice captured. You can edit the text before improving it.";
+    else if (status && !status.textContent.startsWith("Voice typing error") && !status.textContent.startsWith("Microphone permission")) status.textContent = "Voice typing stopped.";
+    writingRecognition = null;
+  };
+
+  try {
+    writingRecognition.start();
+  } catch (error) {
+    writingVoiceActive = false;
+    if (status) status.textContent = "Could not start the microphone. Please try again.";
+    if ($("writingMicButton")) $("writingMicButton").textContent = "🎤 Speak to Type";
+    if ($("writingStopButton")) $("writingStopButton").style.display = "none";
+  }
+};
+
+window.stopWritingVoiceTyping = () => {
+  if (writingRecognition && writingVoiceActive) writingRecognition.stop();
+};
 
 let recognition = null;
 let isListening = false;
