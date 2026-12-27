@@ -194,6 +194,14 @@ td input{border:0;margin:0;min-width:80px}
 <div class="office-form"><div><label for="writingTone">Writing tone</label><select id="writingTone"><option>Professional</option><option>Formal</option><option>Simple and clear</option><option>Technical</option><option>Academic</option></select></div><div><label for="writingLanguage">Language</label><select id="writingLanguage"><option>English</option><option>Hindi</option><option>Urdu</option><option>Arabic</option><option>Bengali</option></select></div></div>
 <label for="writingTopic">Document title / topic</label><input id="writingTopic" placeholder="Example: Monthly Chiller Preventive Maintenance Report">
 <label for="writingDetails">Key details / instructions</label><textarea id="writingDetails" rows="4" placeholder="Enter facts, dates, equipment readings, names or points to include. Do not enter passwords or confidential keys."></textarea>
+<div class="panel" style="margin-top:12px;padding:12px;background:#171729;border:1px solid #51436f">
+  <h4 class="purple" style="margin:0 0 8px">🏢 Your Company Branding (Optional)</h4>
+  <p style="color:#aaa;font-size:12px;margin:0 0 8px">Each signed-in user can add their own company logo and details. Nothing is pre-filled for a company.</p>
+  <label for="reportCompanyName">Company name</label><input id="reportCompanyName" placeholder="Enter your company name (optional)" oninput="saveReportBranding()">
+  <label for="reportCompanyTagline">Company tagline / department</label><input id="reportCompanyTagline" placeholder="Example: Data Center Operations & Maintenance" oninput="saveReportBranding()">
+  <label for="reportCompanyLogo">Upload your company logo (PNG, JPG or WebP)</label><input id="reportCompanyLogo" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleReportLogoUpload(this.files && this.files[0])">
+  <div id="reportLogoPreviewWrap" style="display:none;align-items:center;gap:10px;margin-top:10px"><img id="reportLogoPreview" alt="Your company logo preview" style="max-width:110px;max-height:64px;object-fit:contain;background:#fff;border-radius:6px;padding:5px"><span id="reportLogoStatus" style="color:#aaa;font-size:12px"></span><button type="button" class="small-btn" onclick="removeReportLogo()">Remove logo</button></div>
+</div>
 <button type="button" onclick="generateWritingDraft()">✨ Generate Professional Draft</button><button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button><p id="writingStatus" class="purple" aria-live="polite"></p>
 </div>
 
@@ -678,6 +686,7 @@ if(user){
 
 $("userEmail").textContent = user.email||"";
 $("password").value = "";
+if (typeof renderReportBranding === "function") renderReportBranding();
 
 home();
 
@@ -789,7 +798,74 @@ window.generateWritingDraft = () => {
   $("writingStatus").textContent = "Generating your document...";
   sendMessage();
 };
+// Per-account report branding: stored separately for each authenticated user.
+function reportBrandingStorageKey() {
+  const uid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : "guest";
+  return "maryamora_report_branding_" + uid;
+}
+function getReportBranding() {
+  try { return JSON.parse(localStorage.getItem(reportBrandingStorageKey()) || "{}") || {}; }
+  catch (_) { return {}; }
+}
+window.saveReportBranding = () => {
+  const previous = getReportBranding();
+  const branding = {
+    companyName: ($("reportCompanyName")?.value || "").trim(),
+    tagline: ($("reportCompanyTagline")?.value || "").trim(),
+    logoDataUrl: previous.logoDataUrl || ""
+  };
+  try { localStorage.setItem(reportBrandingStorageKey(), JSON.stringify(branding)); }
+  catch (e) { if ($("reportLogoStatus")) $("reportLogoStatus").textContent = "Could not save branding on this device."; }
+};
+window.handleReportLogoUpload = (file) => {
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { alert("Please choose a PNG, JPG or WebP image."); $("reportCompanyLogo").value = ""; return; }
+  if (file.size > 5 * 1024 * 1024) { alert("Please choose a logo smaller than 5 MB."); $("reportCompanyLogo").value = ""; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const image = new Image();
+    image.onload = () => {
+      const maxW = 600, maxH = 300, scale = Math.min(1, maxW / image.width, maxH / image.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      const logoDataUrl = canvas.toDataURL("image/png");
+      const branding = getReportBranding();
+      branding.companyName = ($("reportCompanyName")?.value || branding.companyName || "").trim();
+      branding.tagline = ($("reportCompanyTagline")?.value || branding.tagline || "").trim();
+      branding.logoDataUrl = logoDataUrl;
+      try {
+        localStorage.setItem(reportBrandingStorageKey(), JSON.stringify(branding));
+        renderReportBranding(branding);
+        if ($("reportLogoStatus")) $("reportLogoStatus").textContent = "Logo saved for this account on this device.";
+      } catch (e) {
+        alert("The logo could not be saved. Please use a smaller image.");
+      }
+    };
+    image.onerror = () => alert("Could not read this image. Please choose another logo.");
+    image.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+function renderReportBranding(branding = getReportBranding()) {
+  if ($("reportCompanyName")) $("reportCompanyName").value = branding.companyName || "";
+  if ($("reportCompanyTagline")) $("reportCompanyTagline").value = branding.tagline || "";
+  const wrap = $("reportLogoPreviewWrap"), preview = $("reportLogoPreview");
+  if (wrap && preview) {
+    wrap.style.display = branding.logoDataUrl ? "flex" : "none";
+    if (branding.logoDataUrl) preview.src = branding.logoDataUrl;
+  }
+}
+window.removeReportLogo = () => {
+  const branding = getReportBranding(); branding.logoDataUrl = "";
+  try { localStorage.setItem(reportBrandingStorageKey(), JSON.stringify(branding)); } catch (_) {}
+  if ($("reportCompanyLogo")) $("reportCompanyLogo").value = "";
+  renderReportBranding(branding);
+  if ($("reportLogoStatus")) $("reportLogoStatus").textContent = "Logo removed. Reports will have no company logo.";
+};
 window.clearWritingForm = () => { ["writingTopic", "writingDetails"].forEach(id => $(id).value = ""); $("writingStatus").textContent = "Writing form cleared."; };
+
 window.openLatestWritingInWord = () => {
   if (!lastAIAnswer.trim()) { alert("Generate a draft first."); return; }
   const name = $("writingTopic").value || "MARYAMORA-AI-Document";
@@ -798,12 +874,19 @@ window.openLatestWritingInWord = () => {
   $("saveMsg").textContent = "Draft added to Word editor. Review it before saving or downloading.";
 };
 function cleanOfficeText(value) {
-  return String(value || "").replace(/```[a-zA-Z0-9_-]*\s*([\s\S]*?)```/g, "$1")
-    .replace(/^\s*[-*_]{3,}\s*$/gm, "").replace(/^\s{0,3}#{1,6}\s*/gm, "")
+  return String(value || "")
+    .replace(/```[a-zA-Z0-9_-]*\s*([\s\S]*?)```/g, "$1")
+    // Remove horizontal rules and Markdown table separator rows.
+    .replace(/^\s*(?:[-*_]\s*){3,}\s*$/gm, "")
+    .replace(/^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$/gm, "")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
     .replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1")
     .replace(/\*(.*?)\*/g, "$1").replace(/_(.*?)_/g, "$1")
-    .replace(/^\s*>\s?/gm, "").replace(/^\s*[-*+]\s+/gm, "• ")
-    .replace(/\n{3,}/g, "\n\n").trim();
+    .replace(/^\s*>\s?/gm, "")
+    .replace(/^\s*[-*+]\s+/gm, "• ")
+    .replace(/^\s*\*+\s*$/gm, "")
+    .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, "\n\n")
+    .trim();
 }
 
 // =====================================
@@ -981,7 +1064,10 @@ window.sendMessage = async()=>{
   let answer = "";
 
   const updateAnswer = () => {
-    loadingMessage.textContent = answer || "Thinking...";
+    const isWriting = $("toolTitle").textContent === "AI Writing";
+    loadingMessage.textContent = answer
+      ? (isWriting ? cleanOfficeText(answer) : answer)
+      : "Thinking...";
     $("messages").scrollTop = $("messages").scrollHeight;
   };
 
@@ -2515,7 +2601,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       const borders = { top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border };
       const cell = (text, header = false) => new d.TableCell({
         children: [new d.Paragraph({
-          children: [new d.TextRun({ text: String(text || "").trim(), bold: header, size: 20, color: header ? "FFFFFF" : "202938" })],
+          children: [new d.TextRun({ text: cleanOfficeText(String(text || "").replace(/\|/g, " ")).trim(), bold: header, size: 20, color: header ? "FFFFFF" : "202938" })],
           spacing: { before: 50, after: 50 }
         })],
         shading: header ? { fill: "26345A" } : undefined,
@@ -2532,8 +2618,27 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       });
 
       const children = [];
-      // Neutral professional document header; no company identity is invented.
-      children.push(new d.Paragraph({ children: [new d.TextRun({ text: "MARYAMORA AI", bold: true, size: 24, color: "26345A" })], alignment: d.AlignmentType.CENTER, spacing: { after: 80 } }));
+      const branding = getReportBranding();
+      // Company branding is optional and belongs to the currently signed-in user only.
+      if (branding.logoDataUrl) {
+        try {
+          const base64 = branding.logoDataUrl.split(",")[1] || "";
+          const binary = atob(base64);
+          const logoBytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) logoBytes[i] = binary.charCodeAt(i);
+          const logoImage = new Image();
+          // The uploaded image was normalized to a maximum 600 x 300 canvas.
+          const logoRatio = 2;
+          const logoWidth = 150;
+          const logoHeight = 150 / logoRatio;
+          children.push(new d.Paragraph({
+            children: [new d.ImageRun({ data: logoBytes, transformation: { width: logoWidth, height: logoHeight } })],
+            alignment: d.AlignmentType.CENTER, spacing: { after: 80 }
+          }));
+        } catch (logoError) { console.warn("Company logo could not be embedded in DOCX:", logoError); }
+      }
+      if (branding.companyName) children.push(new d.Paragraph({ children: [new d.TextRun({ text: branding.companyName, bold: true, size: 26, color: "26345A" })], alignment: d.AlignmentType.CENTER, spacing: { after: 40 } }));
+      if (branding.tagline) children.push(new d.Paragraph({ children: [new d.TextRun({ text: branding.tagline, size: 18, color: "64748B" })], alignment: d.AlignmentType.CENTER, spacing: { after: 100 } }));
       children.push(new d.Paragraph({ children: [new d.TextRun({ text: base.replace(/-/g, " "), bold: true, size: 30, color: "26345A" })], alignment: d.AlignmentType.CENTER, spacing: { after: 260 } }));
 
       // Remove AI preambles and repeated report headings; never retain invented sample identities.
@@ -2560,11 +2665,9 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           const line = raw.trim();
           if (!line) { children.push(new d.Paragraph({ text: "" })); return; }
           const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
-          const text = (headingMatch ? headingMatch[2] : line)
-            .replace(/\*\*(.*?)\*\*/g, "$1")
-            .replace(/\*(.*?)\*/g, "$1")
-            .replace(/__(.*?)__/g, "$1")
-            .replace(/_(.*?)_/g, "$1");
+          const text = cleanOfficeText(headingMatch ? headingMatch[2] : line)
+            .replace(/^\s*[-*•]\s+/, "")
+            .trim();
           if (headingMatch) {
             const level = headingMatch[1].length <= 2 ? d.HeadingLevel.HEADING_1 : d.HeadingLevel.HEADING_2;
             children.push(new d.Paragraph({ text, heading: level, spacing: { before: 180, after: 80 } }));
@@ -2578,12 +2681,15 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       };
       const flushTable = () => {
         if (!tableBuffer.length) return;
-        const normalized = tableBuffer.map(row => row.filter((value, index, arr) =>
-          !(arr.length > 1 && /^:?-{2,}:?$/.test(String(value).replace(/\s/g, "")))
-        ));
-        const width = Math.max(...normalized.map(row => row.length));
-        const matrix = normalized.map(row => Array.from({ length: width }, (_, i) => row[i] || ""));
-        if (matrix.length) children.push(makeTable(matrix));
+        const normalized = tableBuffer
+          .filter(row => !row.every(value => /^:?-{2,}:?$/.test(String(value).replace(/\s/g, ""))))
+          .map(row => row.map(value => cleanOfficeText(String(value || "")).trim()))
+          .filter(row => row.some(value => value));
+        if (normalized.length) {
+          const width = Math.max(...normalized.map(row => row.length));
+          const matrix = normalized.map(row => Array.from({ length: width }, (_, i) => row[i] || ""));
+          if (matrix.length) children.push(makeTable(matrix));
+        }
         tableBuffer = [];
       };
 
@@ -2595,6 +2701,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           if (!row.every(v => /^:?-{2,}:?$/.test(v.replace(/\s/g, "")))) tableBuffer.push(row);
         } else {
           flushTable();
+          if (/^\s*(?:[-*_]\s*){3,}\s*$/.test(line) || /^\s*\*+\s*$/.test(line)) return;
           paragraphBuffer.push(raw);
         }
       });
