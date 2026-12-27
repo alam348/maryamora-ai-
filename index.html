@@ -187,13 +187,15 @@ td input{border:0;margin:0;min-width:80px}
 <h2 id="toolTitle" class="purple">AI Chat</h2>
 
 <div id="aiWritingPanel" class="panel" style="display:none;margin:12px 0;background:#20203a;border:1px solid #51436f">
-<h3 class="purple" style="margin-top:0">✍️ Professional AI Writing Studio</h3>
-<p style="color:#aaa;font-size:13px">Choose a document type, enter your topic and generate a structured professional draft.</p>
-<label for="writingType">Document type</label>
-<select id="writingType"><option>Professional report</option><option>Daily maintenance report</option><option>Email or formal letter</option><option>SOP / procedure</option><option>Method statement / RAMS</option><option>Meeting minutes</option><option>Project proposal</option><option>Study notes</option><option>General document</option></select>
-<div class="office-form"><div><label for="writingTone">Writing tone</label><select id="writingTone"><option>Professional</option><option>Formal</option><option>Simple and clear</option><option>Technical</option><option>Academic</option></select></div><div><label for="writingLanguage">Language</label><select id="writingLanguage"><option>English</option><option>Hindi</option><option>Urdu</option><option>Arabic</option><option>Bengali</option></select></div></div>
-<label for="writingTopic">Document title / topic</label><input id="writingTopic" placeholder="Example: Monthly Chiller Preventive Maintenance Report">
-<label for="writingDetails">Key details / instructions</label><textarea id="writingDetails" rows="4" placeholder="Enter facts, dates, equipment readings, names or points to include. Do not enter passwords or confidential keys."></textarea>
+<h3 class="purple" style="margin-top:0">✍️ AI Writing Assistant</h3>
+<p style="color:#aaa;font-size:13px">Write naturally in your own words. MARYAMORA AI will improve your text in the style you choose.</p>
+<label for="writingTone">Choose writing style</label>
+<select id="writingTone"><option>Professional</option><option>Social</option><option>Casual</option><option>Polite</option><option>Emoji</option><option>Normal</option></select>
+<label for="writingLanguage">Output language</label>
+<select id="writingLanguage"><option>English</option><option>Hindi</option><option>Urdu</option><option>Arabic</option><option>Bengali</option></select>
+<label for="writingDetails">Your text / message</label>
+<textarea id="writingDetails" rows="6" placeholder="Type or paste your message here. Example: Chiller preventive maintenance completed successfully."></textarea>
+<input id="writingTopic" type="hidden" value="MARYAMORA-AI-Writing">
 <div class="panel" style="margin-top:12px;padding:12px;background:#171729;border:1px solid #51436f">
   <h4 class="purple" style="margin:0 0 8px">🏢 Your Company Branding (Optional)</h4>
   <p style="color:#aaa;font-size:12px;margin:0 0 8px">Each signed-in user can add their own company logo and details. Nothing is pre-filled for a company.</p>
@@ -202,13 +204,13 @@ td input{border:0;margin:0;min-width:80px}
   <label for="reportCompanyLogo">Upload your company logo (PNG, JPG or WebP)</label><input id="reportCompanyLogo" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleReportLogoUpload(this.files && this.files[0])">
   <div id="reportLogoPreviewWrap" style="display:none;align-items:center;gap:10px;margin-top:10px"><img id="reportLogoPreview" alt="Your company logo preview" style="max-width:110px;max-height:64px;object-fit:contain;background:#fff;border-radius:6px;padding:5px"><span id="reportLogoStatus" style="color:#aaa;font-size:12px"></span><button type="button" class="small-btn" onclick="removeReportLogo()">Remove logo</button></div>
 </div>
-<button type="button" onclick="generateWritingDraft()">✨ Generate Professional Draft</button><button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button><p id="writingStatus" class="purple" aria-live="polite"></p>
+<button type="button" onclick="generateWritingDraft()">✨ Improve My Writing</button><button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button><p id="writingStatus" class="purple" aria-live="polite"></p>
 </div>
 
 <label class="ai-provider-label" for="aiProvider">Choose AI Assistant</label>
 <select id="aiProvider">
-<option value="openrouter" selected>🌐 OpenRouter Free AI</option>
-<option value="gemini">✨ Google Gemini</option>
+<option value="openrouter">🌐 OpenRouter Free AI</option>
+<option value="gemini" selected>✨ Google Gemini</option>
 <option value="openai">🤖 OpenAI</option>
 </select>
 
@@ -781,21 +783,29 @@ $("prompt").placeholder = "Write your message...";
 // AI WRITING STUDIO
 // =====================================
 window.generateWritingDraft = () => {
-  const topic = $("writingTopic").value.trim();
   const details = $("writingDetails").value.trim();
-  if (!topic) { $("writingStatus").textContent = "Please enter a document title or topic."; $("writingTopic").focus(); return; }
+  if (!details) { $("writingStatus").textContent = "Please enter the text you want me to improve."; $("writingDetails").focus(); return; }
+  const tone = $("writingTone").value;
+  const language = $("writingLanguage").value;
+  const toneGuide = {
+    "Professional": "Use polished, clear, workplace-ready language. Suitable for office messages, reports and business communication.",
+    "Social": "Make it engaging and natural for social media. Keep it appropriate to the context.",
+    "Casual": "Use friendly, relaxed and conversational language.",
+    "Polite": "Use courteous, respectful and considerate language.",
+    "Emoji": "Rewrite clearly and add a small number of relevant emojis where they improve the message. Do not overuse emojis.",
+    "Normal": "Use simple, natural and grammatically correct language without making it overly formal."
+  };
   const instruction = [
-    "Create a complete, polished " + $("writingType").value + " in " + $("writingLanguage").value + ".",
-    "Title/topic: " + topic,
-    "Tone: " + $("writingTone").value + ".",
-    "Use a professional structure with a clear title, suitable headings, concise paragraphs and useful bullet points where appropriate.",
-    "Return the finished document only. Do not add conversational introductions.",
-    "Do not invent dates, names, readings, approvals, incidents, results or other facts. If an essential detail is missing, use a clear [PLACEHOLDER] or state that it was not provided.",
-    "Use clean formatting. Avoid Markdown symbols such as **, __, ### and horizontal separator lines. Use tables only when useful.",
-    details ? "User-provided details:\n" + details : "No additional details were supplied; do not fabricate facts."
+    "Rewrite and improve the user's text in " + language + ".",
+    "Selected writing style: " + tone + ". " + (toneGuide[tone] || "Use clear, natural language."),
+    "Correct spelling, grammar, punctuation and sentence structure while preserving the original meaning and intent.",
+    "Do not add facts, dates, names, promises or details that the user did not provide.",
+    "Return only the improved text. Do not add an introduction, explanation, headings or quotation marks unless they are useful in the original context.",
+    "Use clean plain-text formatting. Do not show Markdown markers such as **, ### or ---.",
+    "User's original text:\n" + details
   ].join("\n\n");
   $("prompt").value = instruction;
-  $("writingStatus").textContent = "Generating your document...";
+  $("writingStatus").textContent = "Improving your writing...";
   sendMessage();
 };
 // Per-account report branding: stored separately for each authenticated user.
@@ -864,11 +874,11 @@ window.removeReportLogo = () => {
   renderReportBranding(branding);
   if ($("reportLogoStatus")) $("reportLogoStatus").textContent = "Logo removed. Reports will have no company logo.";
 };
-window.clearWritingForm = () => { ["writingTopic", "writingDetails"].forEach(id => $(id).value = ""); $("writingStatus").textContent = "Writing form cleared."; };
+window.clearWritingForm = () => { $("writingDetails").value = ""; $("writingStatus").textContent = "Text cleared."; };
 
 window.openLatestWritingInWord = () => {
   if (!lastAIAnswer.trim()) { alert("Generate a draft first."); return; }
-  const name = $("writingTopic").value || "MARYAMORA-AI-Document";
+  const name = ($("writingTopic") && $("writingTopic").value) || "MARYAMORA-AI-Writing";
   openEditor("Word"); $("docName").value = officeSafeFilename(name);
   $("wordContent").value = cleanOfficeText(lastAIAnswer);
   $("saveMsg").textContent = "Draft added to Word editor. Review it before saving or downloading.";
