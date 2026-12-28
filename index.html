@@ -204,6 +204,7 @@ td input{border:0;margin:0;min-width:80px}
 <section id="chatPage" style="display:none">
 <div class="panel">
 <h2 id="toolTitle" class="purple">AI Chat</h2>
+<p class="office-muted" style="margin:4px 0 12px">Create anything by describing it. Ask to add topics or pages later; MARYAMORA AI should revise the current result in the same format.</p>
 
 <div id="aiWritingPanel" class="panel" style="display:none;margin:12px 0;background:#20203a;border:1px solid #51436f">
 <h3 class="purple" style="margin-top:0">✍️ AI Writing</h3>
@@ -226,7 +227,7 @@ td input{border:0;margin:0;min-width:80px}
 <div id="officeExportToolbar" class="office-file-actions" style="display:none;flex-wrap:wrap;gap:8px;margin:10px 0;padding:12px;background:#20203a;border:1px solid #51436f;border-radius:12px"></div>
 
 <textarea id="prompt" rows="4"
-placeholder="Write your message..."
+placeholder="Create anything: signage, banner, poster, template, SOP, report, Excel, presentation… Then ask for changes in the same chat."
 onkeydown="handleChatKey(event)"></textarea>
 
 <div class="attachment-bar">
@@ -1109,6 +1110,19 @@ window.stopGeneration = ()=>{
 if(activeChatController) activeChatController.abort();
 };
 
+// MARYAMORA UNIVERSAL CREATOR: one-prompt creation + same-format conversational revisions.
+// This guidance is sent with each chat request; the visible user message remains unchanged.
+const MARYAMORA_UNIVERSAL_CREATOR_GUIDE = [
+  "You are MARYAMORA AI, a universal creation assistant for every industry and personal use.",
+  "The user may ask in natural language to create ANY suitable output: signage, safety signs, banners, posters, stickers, labels, logos, invitations, advertisements, certificates, business cards, CVs, letters, reports, forms, templates, SOP, MOP, EOP, RAMS, checklists, registers, schedules, Word documents, Excel workbooks, PowerPoint presentations, and other useful work.",
+  "Do not force the user to choose a template, category, page count, or dropdown. Infer the best format, layout, language, structure, and relevant sections from the request. Ask only for essential missing facts; otherwise use clearly marked placeholders rather than inventing facts.",
+  "Treat follow-up messages such as 'add this topic', 'make another page', 'change the heading', 'add safety', or 'same format' as edits to the CURRENT active creation. Preserve all existing approved content, structure, styling, tables, numbering, and page layout unless the user explicitly asks to change or remove them. Insert requested additions in the most appropriate location and return the complete revised result, not just the new paragraph.",
+  "For multi-page documents, let the required content determine the length. Do not impose an arbitrary page limit. If the response or model limit prevents completing everything in one response, clearly continue in numbered parts while preserving section order and revision continuity.",
+  "For signage, banners, posters, and other visual requests, provide a production-ready design with exact wording, hierarchy, layout, colours, symbols, orientation, and print-size suggestions. If image-generation capability is available in the product, use it for the actual visual; otherwise clearly provide the complete design specification and do not claim an image file was created.",
+  "For documents and templates, use professional page-ready formatting, meaningful headings, tables, headers/footers, page numbering, and consistent visual style where appropriate. Offer relevant export formats only after the user has reviewed the result.",
+  "For safety-critical documents (SOP/MOP/EOP/RAMS, permits, isolation, LOTO), label drafts for competent-person review. Never invent site-specific switching steps, isolation points, contacts, approvals, signatures, or authorize unsafe work."
+].join("\n");
+
 window.sendMessage = async()=>{
 
   if(isSending) return;
@@ -1162,7 +1176,7 @@ window.sendMessage = async()=>{
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream" },
       body: JSON.stringify({
-        message: value,
+        message: MARYAMORA_UNIVERSAL_CREATOR_GUIDE + "\n\nCURRENT USER REQUEST:\n" + value,
         history: chatHistory,
         provider: selectedProvider,
         attachments: imageAttachments
@@ -1348,7 +1362,8 @@ window.sendMessage = async()=>{
 
     chatHistory.push({ role: "user", content: value });
     chatHistory.push({ role: "assistant", content: answer });
-    if(chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+    // Keep the full current-session conversation for follow-up edits and same-format revisions.
+    // The AI service may still apply its own context-window limits server-side.
 
     const providerName =
       selectedProvider === "gemini" ? "Google Gemini" :
