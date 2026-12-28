@@ -2913,7 +2913,11 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         paragraphBuffer.forEach(raw => {
           const line = raw.trim();
           if (!line) { children.push(new d.Paragraph({ text: "" })); return; }
-          const headingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+          const markdownHeadingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+          const numberedHeadingMatch = !markdownHeadingMatch && line.length <= 78 &&
+            !/[.!?;:]$/.test(line) &&
+            line.match(/^(\d+(?:\.\d+)*[.)]?\s+)([A-Z][A-Za-z0-9 /&()_-]+)$/);
+          const headingMatch = markdownHeadingMatch || numberedHeadingMatch;
           const text = cleanOfficeText(headingMatch ? headingMatch[2] : line)
             .replace(/^\s*[-*•]\s+/, "")
             .trim();
@@ -2938,7 +2942,8 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
                 break;
               }
             }
-            children.push(new d.Paragraph({ text: paragraphText, spacing: { after: 70 } }));
+            // Literal bullet glyph: do not use docx numbering/bullet options.
+            children.push(new d.Paragraph({ text: "• " + paragraphText, spacing: { after: 70 } }));
           } else {
             let paragraphText = text;
             const safetyRules = [
