@@ -218,7 +218,11 @@ td input{border:0;margin:0;min-width:80px}
     <option value="orange">Orange – Safety</option>
     <option value="slate">Slate Grey – Minimal</option>
   </select>
-  <p style="margin:8px 0 0;color:#aaa;font-size:12px">These settings apply to MOP, SOP, EOP and RAMS Word exports. The selected review workflow does not replace site approval requirements.</p>
+  <p style="margin:8px 0 0;color:#aaa;font-size:12px">The user chooses the document type, review workflow and colour. These selections guide AI drafting and Word export. Site approval requirements still apply.</p>
+  <div id="safetySelectionPreview" aria-live="polite" style="display:flex;align-items:center;gap:9px;margin-top:10px;padding:9px;border:1px solid #51436f;border-radius:8px;background:#20203a">
+    <span id="safetyThemeSwatch" style="width:22px;height:22px;border-radius:6px;background:#26345A;display:inline-block;flex:0 0 22px"></span>
+    <span id="safetySelectionText" style="font-size:12px;color:#ddd">Auto Detect · 4-Eyes · Navy Blue</span>
+  </div>
 </div>
 <label for="writingTone">Choose writing style</label>
 <select id="writingTone"><option>Professional</option><option>Social</option><option>Casual</option><option>Polite</option><option>Emoji</option><option>Normal</option></select>
@@ -840,6 +844,21 @@ window.generateWritingDraft = () => {
   const quality = $("documentQuality") ? $("documentQuality").value : "normal";
   const mode = $("writingMode") ? $("writingMode").value : "rewrite";
   const language = $("writingLanguage").value;
+  const safetyOptions = getSafetyDocumentOptions();
+  const safetyTypeNames = {
+    MOP: "MOP – Method of Procedure",
+    SOP: "SOP – Standard Operating Procedure",
+    EOP: "EOP – Emergency Operating Procedure",
+    RAMS: "RAMS – Risk Assessment & Method Statement"
+  };
+  const safetyThemeNames = {
+    navy: "Navy Blue – Corporate",
+    teal: "Teal – Engineering",
+    green: "Green – Operations",
+    burgundy: "Burgundy – Formal",
+    orange: "Orange – Safety",
+    slate: "Slate Grey – Minimal"
+  };
   const normalizedRequest = details.toLowerCase();
   // Treat voice transcripts and typed prompts identically. Detect common English/Hinglish document requests.
   const wantsChecklist = /check\s*list|checklist|inspection|daily\s*check|maintenance\s*check|چیک.?لسٹ/i.test(normalizedRequest);
@@ -863,8 +882,19 @@ window.generateWritingDraft = () => {
     "Normal": "Use simple, natural and grammatically correct language."
   };
 
+  const selectedSafetyTypeInstruction = safetyOptions.type === "auto"
+    ? "Document format selection: AUTO DETECT. Infer the exact document type from the user's request. Do not force MOP/SOP/EOP/RAMS if another document type is requested."
+    : "Document format selected by the user: " + safetyTypeNames[safetyOptions.type] + ". Follow this selected format unless the user explicitly asks for a different document type in the request.";
+  const safetyReviewInstruction = "Review workflow selected by the user: " + safetyOptions.eyes + "-Eyes. " +
+    (safetyOptions.eyes === "5"
+      ? "Include Prepared By, Independent Checker and Independent Reviewer as three distinct review roles; show the site-authorized approver separately where required."
+      : "Include Prepared By and a different Independent Checker as two distinct review roles; show the site-authorized approver separately where required.");
+  const safetyThemeInstruction = "Selected document colour theme for Word export: " + (safetyThemeNames[safetyOptions.theme] || safetyThemeNames.navy) + ".";
   const documentInstruction = wantsStructuredDocument ? [
     "IMPORTANT: The user is giving an instruction to CREATE the actual requested document, not asking you to rewrite the instruction. Generate the complete document now, whether the instruction came from typing or speech-to-text.",
+    selectedSafetyTypeInstruction,
+    safetyReviewInstruction,
+    safetyThemeInstruction,
     "Identify the requested document type from the user's intent. Support reports, checklists, RAMS, risk assessments, method statements, SOPs, EOPs, CVs/resumes, job applications, cover letters, official letters, emails, notices, memos, meeting minutes, work permits, quotations, proposals, invoices, forms, policies, manuals, training material, schedules, rosters, registers, maintenance logs, inspection forms, and other reasonable business or personal documents. If the user names a different document type, create that instead of forcing it into a checklist.",
     quality === "professional"
       ? (wantsChecklist
@@ -2866,6 +2896,25 @@ function getSafetyDocumentPalette(theme) {
   return palettes[theme] || palettes.navy;
 }
 
+function updateSafetySelectionPreview() {
+  const typeEl = document.getElementById("safetyDocType");
+  const eyesEl = document.getElementById("safetyApprovalEyes");
+  const themeEl = document.getElementById("safetyColorTheme");
+  const textEl = document.getElementById("safetySelectionText");
+  const swatchEl = document.getElementById("safetyThemeSwatch");
+  if (!typeEl || !eyesEl || !themeEl || !textEl || !swatchEl) return;
+  const typeLabel = typeEl.options[typeEl.selectedIndex]?.text || "Auto Detect";
+  const themeLabel = themeEl.options[themeEl.selectedIndex]?.text || "Navy Blue";
+  const palette = getSafetyDocumentPalette(themeEl.value);
+  textEl.textContent = typeLabel + " · " + eyesEl.value + "-Eyes · " + themeLabel;
+  swatchEl.style.background = "#" + palette.primary;
+}
+["safetyDocType", "safetyApprovalEyes", "safetyColorTheme"].forEach(id => {
+  const control = document.getElementById(id);
+  if (control) control.addEventListener("change", updateSafetySelectionPreview);
+});
+updateSafetySelectionPreview();
+
 window.createOfficeFileFromAnswer = async (answer, format) => {
   const content = String(answer || "").trim();
   if (!content) { alert("There is no AI response to export."); return; }
@@ -2934,9 +2983,9 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           }));
         } catch (logoError) { console.warn("Company logo could not be embedded in DOCX:", logoError); }
       }
-      if (branding.companyName) children.push(new d.Paragraph({ children: [new d.TextRun({ text: branding.companyName, bold: true, size: 26, color: "26345A" })], alignment: d.AlignmentType.CENTER, spacing: { after: 40 } }));
+      if (branding.companyName) children.push(new d.Paragraph({ children: [new d.TextRun({ text: branding.companyName, bold: true, size: 26, color: safetyPalette.primary })], alignment: d.AlignmentType.CENTER, spacing: { after: 40 } }));
       if (branding.tagline) children.push(new d.Paragraph({ children: [new d.TextRun({ text: branding.tagline, size: 18, color: "64748B" })], alignment: d.AlignmentType.CENTER, spacing: { after: 100 } }));
-      children.push(new d.Paragraph({ children: [new d.TextRun({ text: base.replace(/-/g, " "), bold: true, size: 30, color: "26345A" })], alignment: d.AlignmentType.CENTER, spacing: { after: 260 } }));
+      children.push(new d.Paragraph({ children: [new d.TextRun({ text: base.replace(/-/g, " "), bold: true, size: 30, color: safetyPalette.primary })], alignment: d.AlignmentType.CENTER, spacing: { after: 260 } }));
 
       // Apply the MOP/SOP safety form only to safety-document exports; keep other Word reports unchanged.
       const selectedSafetyType = safetyOptions.type === "auto" ? "" : safetyOptions.type;
@@ -3061,14 +3110,14 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           sectionBar("RAMS – Review and Acceptance (" + safetyOptions.eyes + "-Eyes Workflow)");
           if (safetyOptions.eyes === "5") {
             addTemplateTable([
-              ["Prepared By", "Independent Checker", "Independent Reviewer", "Authorized Approver"],
+              ["Prepared By", "Independent Checker", "Independent Reviewer", "Site Authorized Approver (separate from eye count)"],
               ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"],
               ["Workforce Briefing / Acknowledgement", "Briefing Date", "Related PTW / MOP Reference", "Approval Status"],
               ["[Names / Signatures]", "[Enter date]", "[Enter reference]", "[Pending / Approved]"]
             ]);
           } else {
             addTemplateTable([
-              ["Prepared By", "Independent Checker", "Authorized Approver"],
+              ["Prepared By", "Independent Checker (different person)", "Site Authorized Approver (separate from eye count)"],
               ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"],
               ["Workforce Briefing / Acknowledgement", "Briefing Date", "Approval Status"],
               ["[Names / Signatures]", "[Enter date]", "[Pending / Approved]"]
@@ -3079,12 +3128,12 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           sectionBar("Document Review & Approval (" + safetyOptions.eyes + "-Eyes Workflow)");
           if (safetyOptions.eyes === "5") {
             addTemplateTable([
-              ["Prepared By", "Independent Checker", "Independent Reviewer", "Authorized Approver"],
+              ["Prepared By", "Independent Checker", "Independent Reviewer", "Site Authorized Approver (separate from eye count)"],
               ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"]
             ]);
           } else {
             addTemplateTable([
-              ["Prepared By", "Independent Checker", "Authorized Approver"],
+              ["Prepared By", "Independent Checker (different person)", "Site Authorized Approver (separate from eye count)"],
               ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"]
             ]);
           }
