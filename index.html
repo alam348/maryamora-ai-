@@ -443,6 +443,8 @@ orderBy
 }
 from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
 const SUPABASE_URL = "https://fzcdcbcauklbhfrsxodv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_iLAGxM3SRJMEa51VNR7rWw_RmZW3P12";
 
@@ -463,37 +465,16 @@ const provider = new GoogleAuthProvider();
 // Supabase Storage uses the signed-in Firebase user's ID token.
 // The bucket remains private; Storage RLS policies restrict each user
 // to the folder whose name matches that user's Firebase UID.
-let supabase = null;
-let supabaseLoadPromise = null;
-
-// Load Supabase only when cloud storage is actually used.
-// A Supabase CDN/network problem must never prevent Firebase login.
-async function ensureSupabase() {
-  if (supabase) return supabase;
-
-  if (!supabaseLoadPromise) {
-    supabaseLoadPromise = import("https://esm.sh/@supabase/supabase-js@2")
-      .then(({ createClient }) => {
-        supabase = createClient(
-          SUPABASE_URL,
-          SUPABASE_PUBLISHABLE_KEY,
-          {
-            accessToken: async () => {
-              const user = auth.currentUser;
-              return user ? await user.getIdToken() : null;
-            }
-          }
-        );
-        return supabase;
-      })
-      .catch(error => {
-        supabaseLoadPromise = null;
-        throw error;
-      });
+const supabase = createClient(
+  SUPABASE_URL,
+  SUPABASE_PUBLISHABLE_KEY,
+  {
+    accessToken: async () => {
+      const user = auth.currentUser;
+      return user ? await user.getIdToken() : null;
+    }
   }
-
-  return supabaseLoadPromise;
-}
+);
 
 const $ = id => document.getElementById(id);
 
@@ -1096,7 +1077,7 @@ function renderWritingPagePreview(text) {
     }
     closeList();
     const numbered = line.match(/^\d+[.)]\s+(.+)$/);
-    if (numbered) { html += "<p class=\"writing-preview-step\">" + escapePreviewHtml(line) + "</p>"; continue; }
+    if (numbered) { html += "<p class=\\"writing-preview-step\\">" + escapePreviewHtml(line) + "</p>"; continue; }
     html += "<p>" + escapePreviewHtml(line).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</p>";
   }
   closeList(); closeTable();
@@ -1297,7 +1278,7 @@ window.sendMessage = async()=>{
         label.textContent = "Your document is ready. Choose a format to download:";
         label.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:14px";
         fileBar.appendChild(label);
-        [["📝 Download Word", "word"], ["📄 Download PDF", "pdf"]].forEach(([name, format]) => {
+        [["📝 Download Word", "word"], ["📊 Download Excel", "excel"], ["📄 Download PDF", "pdf"]].forEach(([name, format]) => {
           const button = document.createElement("button");
           button.type = "button"; button.className = "small-btn"; button.textContent = name;
           button.onclick = () => createOfficeFileFromAnswer(answer, format);
@@ -2093,8 +2074,7 @@ const backupBlob = new Blob(
 );
 
 // Store a private cloud backup in Supabase Storage.
-const storageClient = await ensureSupabase();
-const { error: storageError } = await storageClient.storage
+const { error: storageError } = await supabase.storage
   .from("user-files")
   .upload(storagePath, backupBlob, {
     contentType: "application/json",
@@ -2343,8 +2323,7 @@ window.uploadCloudFile = async () => {
     button.disabled = true;
     $("cloudFileStatus").textContent = "Uploading file...";
 
-    const storageClient = await ensureSupabase();
-    const { error } = await storageClient.storage
+    const { error } = await supabase.storage
       .from("user-files")
       .upload(storagePath, file, {
         cacheControl: "3600",
@@ -2374,8 +2353,7 @@ window.loadCloudFiles = async () => {
   list.textContent = "Loading cloud files...";
 
   try {
-    const storageClient = await ensureSupabase();
-    const { data, error } = await storageClient.storage
+    const { data, error } = await supabase.storage
       .from("user-files")
       .list(user.uid, {
         limit: 100,
@@ -2423,8 +2401,7 @@ window.downloadCloudFile = async (storagePath, filename) => {
 
   try {
     $("cloudFileStatus").textContent = "Preparing download...";
-    const storageClient = await ensureSupabase();
-    const { data, error } = await storageClient.storage
+    const { data, error } = await supabase.storage
       .from("user-files")
       .download(storagePath);
 
@@ -3300,4 +3277,5 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
 
 </body>
 </html>
+
 
