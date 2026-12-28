@@ -959,6 +959,9 @@ window.openLatestWritingInWord = () => {
 };
 function cleanOfficeText(value) {
   return String(value || "")
+    // Remove characters forbidden by XML 1.0 and normalize line endings.
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
+    .replace(/\r\n?/g, "\n")
     .replace(/```[a-zA-Z0-9_-]*\s*([\s\S]*?)```/g, "$1")
     // Remove horizontal rules and Markdown table separator rows.
     .replace(/^\s*(?:[-*_]\s*){3,}\s*$/gm, "")
@@ -1946,61 +1949,55 @@ button.textContent =
 // WORD DOWNLOAD
 // =====================================
 
-window.downloadWord = ()=>{
-
-const text =
-$("wordContent").value;
-
-
-if(!text.trim()){
-
-alert("Write your document first.");
-
-return;
-
-}
-
-
-const blob = new Blob(
-
-["\ufeff",text],
-
-{
-
-type:"application/msword"
-
-}
-
-);
-
-
-const url =
-URL.createObjectURL(blob);
-
-const a =
-document.createElement("a");
-
-
-a.href = url;
-
-a.download =
-($("docName").value.trim()||"MARYAMORA")+".doc";
-
-
-document.body.appendChild(a);
-
-a.click();
-
-a.remove();
-
-
-setTimeout(()=>{
-
-URL.revokeObjectURL(url);
-
-},2000);
-
+window.downloadWord = async () => {
+  const text = $("wordContent").value || "";
+  if (!text.trim()) {
+    alert("Write your document first.");
+    return;
+  }
+  // Create a genuine Office Open XML document, not plain text renamed as .doc.
+  if (typeof window.createOfficeFileFromAnswer !== "function") {
+    alert("Word export is not ready. Please refresh and try again.");
+    return;
+  }
+  try {
+    await window.createOfficeFileFromAnswer(text, "word");
+  } catch (error) {
+    console.error("Word download failed:", error);
+    alert("Could not create the Word file: " + (error.message || String(error)));
+  }
 };
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 // =====================================
@@ -2816,6 +2813,9 @@ async function loadDocxLibrary() {
     };
     script.onerror = () => reject(new Error("Could not load the DOCX library. Check your internet connection and try again."));
     document.head.appendChild(script);
+  }).catch(error => {
+    window.__maryamoraDocxLoading = null;
+    throw error;
   });
   return window.__maryamoraDocxLoading;
 }
