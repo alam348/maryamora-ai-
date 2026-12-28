@@ -189,6 +189,11 @@ td input{border:0;margin:0;min-width:80px}
 <div id="aiWritingPanel" class="panel" style="display:none;margin:12px 0;background:#20203a;border:1px solid #51436f">
 <h3 class="purple" style="margin-top:0">✍️ AI Writing Assistant</h3>
 <p style="color:#aaa;font-size:13px">Write naturally in your own words. MARYAMORA AI will improve your text in the style you choose.</p>
+<label for="documentQuality">Choose document quality</label>
+<select id="documentQuality">
+  <option value="normal" selected>Normal Document – Simple & Easy</option>
+  <option value="professional">Professional Document – Detailed & Formal</option>
+</select>
 <label for="writingTone">Choose writing style</label>
 <select id="writingTone"><option>Professional</option><option>Social</option><option>Casual</option><option>Polite</option><option>Emoji</option><option>Normal</option></select>
 <label for="writingMode">What would you like AI to do?</label>
@@ -806,6 +811,7 @@ window.generateWritingDraft = () => {
   const details = $("writingDetails").value.trim();
   if (!details) { $("writingStatus").textContent = "Please enter the text you want me to improve."; $("writingDetails").focus(); return; }
   const tone = $("writingTone").value;
+  const quality = $("documentQuality") ? $("documentQuality").value : "normal";
   const mode = $("writingMode") ? $("writingMode").value : "rewrite";
   const language = $("writingLanguage").value;
   const normalizedRequest = details.toLowerCase();
@@ -834,7 +840,13 @@ window.generateWritingDraft = () => {
   const documentInstruction = wantsStructuredDocument ? [
     "IMPORTANT: The user is giving an instruction to CREATE the actual requested document, not asking you to rewrite the instruction. Generate the complete document now, whether the instruction came from typing or speech-to-text.",
     "Identify the requested document type from the user's intent. Support reports, checklists, RAMS, risk assessments, method statements, SOPs, EOPs, CVs/resumes, job applications, cover letters, official letters, emails, notices, memos, meeting minutes, work permits, quotations, proposals, invoices, forms, policies, manuals, training material, schedules, rosters, registers, maintenance logs, inspection forms, and other reasonable business or personal documents. If the user names a different document type, create that instead of forcing it into a checklist.",
-    wantsChecklist ? "Create a detailed, practical inspection checklist with a clear title, site/date/shift/technician fields, and a Markdown table with columns: Equipment/System | Inspection Point | Expected Condition / Reading | Actual Reading | Status (Pass/Fail/NA) | Remarks. Use one inspection point per row." : "Create a complete, professional, ready-to-review document with an appropriate title, logical sections, useful headings, tables or bullet points where suitable, and clearly marked placeholders for missing information. Match the structure to the document type (for example, CV sections for a resume, To/Subject/Body for a letter or email, hazards/controls/PPE for RAMS, and agenda/decisions/actions for meeting minutes).",
+    quality === "professional"
+      ? (wantsChecklist
+          ? "Create a detailed, workplace-ready inspection checklist with a clear title, site/date/shift/technician fields, logical sections and a Markdown table with columns: Equipment/System | Inspection Point | Expected Condition / Reading | Actual Reading | Status (Pass/Fail/NA) | Remarks. Use one inspection point per row."
+          : "Create a detailed, professionally structured document with a suitable title, clear sections, consistent headings, useful tables or bullet points, and placeholders for missing information. Match the structure to the document type (for example, CV sections for a resume, To/Subject/Body for a letter or email, hazards/controls/PPE for RAMS, and agenda/decisions/actions for meeting minutes).")
+      : (wantsChecklist
+          ? "Create a simple, easy-to-use checklist with a clear title and a compact table. Include only practical fields needed to complete the checks, such as inspection point, expected condition, status and remarks. Keep wording short and clear."
+          : "Create a simple, readable document with a clear title and only the sections needed for the request. Use short paragraphs and straightforward bullets. Avoid unnecessary formal sections, complex tables or lengthy explanations."),
     wantsDataCenter ? "For data-center documents, use relevant technical terminology and include applicable systems such as UPS, batteries, chiller, AHU/CRAC/FAHU/FCU, generators, MDB/SMDB, PDU, RMU, transformer, fire alarm/suppression, environmental monitoring, access control and housekeeping. Include only systems relevant to the request." : "Use accurate, practical content appropriate to the user's requested subject and document type.",
     "Never invent names, company details, dates, signatures, actual readings, test results, approvals, certifications, or completed work. Use clear placeholders such as [Company Name], [Date], [Site], [Prepared By], [Enter Reading] wherever information is missing.",
     "For checklist or register output, use a Markdown pipe table with a header row and separator row so Excel export can place fields in separate columns. Keep each checklist item or record on its own row.",
@@ -847,6 +859,10 @@ window.generateWritingDraft = () => {
     modeGuide[mode] || modeGuide.rewrite,
     "Write the result in " + language + ".",
     "Selected writing style: " + tone + ". " + (toneGuide[tone] || "Use clear, natural language."),
+    "Selected document quality: " + (quality === "professional" ? "Professional" : "Normal") + ". " +
+      (quality === "professional"
+        ? "Use polished workplace-ready formatting, detailed relevant sections, consistent headings and well-organized tables where useful."
+        : "Keep the result simple, concise, easy to understand and easy to use. Do not add unnecessary professional sections or complicated formatting."),
     "Preserve the user's intent. Do not invent facts, dates, names, actual readings, inspection results or commitments.",
     wantsStructuredDocument ? documentInstruction : "Return only the finished text. Do not add an introduction or commentary. Keep a short message concise unless the user asks for a document.",
     "Use clean formatting. Do not include unnecessary Markdown symbols or decorative horizontal rules. Markdown pipe tables are allowed and required for checklist tables.",
@@ -861,7 +877,9 @@ window.generateWritingDraft = () => {
     $("writingTopic").value = ("MARYAMORA-" + docLabel + "-Document").replace(/[^a-z0-9-]/gi, "-");
   }
   $("prompt").value = instruction;
-  $("writingStatus").textContent = wantsStructuredDocument ? "Creating your professional document..." : "Improving your writing...";
+  $("writingStatus").textContent = wantsStructuredDocument
+    ? ("Creating your " + (quality === "professional" ? "professional" : "normal") + " document...")
+    : "Improving your writing...";
   sendMessage();
 };
 // Per-account report branding: stored separately for each authenticated user.
