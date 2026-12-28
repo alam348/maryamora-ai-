@@ -194,6 +194,32 @@ td input{border:0;margin:0;min-width:80px}
   <option value="normal" selected>Normal Document – Simple & Easy</option>
   <option value="professional">Professional Document – Detailed & Formal</option>
 </select>
+<div style="margin-top:14px;padding:12px;border:1px solid #51436f;border-radius:10px;background:#171729">
+  <h4 style="margin:0 0 8px;color:#c5a6ff">Safety Document Format Options</h4>
+  <label for="safetyDocType">Choose document format</label>
+  <select id="safetyDocType">
+    <option value="auto" selected>Auto Detect from Request</option>
+    <option value="MOP">MOP – Method of Procedure</option>
+    <option value="SOP">SOP – Standard Operating Procedure</option>
+    <option value="EOP">EOP – Emergency Operating Procedure</option>
+    <option value="RAMS">RAMS – Risk Assessment & Method Statement</option>
+  </select>
+  <label for="safetyApprovalEyes">Approval / checking workflow</label>
+  <select id="safetyApprovalEyes">
+    <option value="4" selected>4-Eyes – Prepared By + Independent Checker</option>
+    <option value="5">5-Eyes – Prepared By + Checker + Independent Reviewer</option>
+  </select>
+  <label for="safetyColorTheme">Document colour theme</label>
+  <select id="safetyColorTheme">
+    <option value="navy" selected>Navy Blue – Corporate</option>
+    <option value="teal">Teal – Engineering</option>
+    <option value="green">Green – Operations</option>
+    <option value="burgundy">Burgundy – Formal</option>
+    <option value="orange">Orange – Safety</option>
+    <option value="slate">Slate Grey – Minimal</option>
+  </select>
+  <p style="margin:8px 0 0;color:#aaa;font-size:12px">These settings apply to MOP, SOP, EOP and RAMS Word exports. The selected review workflow does not replace site approval requirements.</p>
+</div>
 <label for="writingTone">Choose writing style</label>
 <select id="writingTone"><option>Professional</option><option>Social</option><option>Casual</option><option>Polite</option><option>Emoji</option><option>Normal</option></select>
 <label for="writingMode">What would you like AI to do?</label>
@@ -2820,6 +2846,26 @@ async function loadDocxLibrary() {
   return window.__maryamoraDocxLoading;
 }
 
+function getSafetyDocumentOptions() {
+  const read = (id, fallback) => { const el = document.getElementById(id); return el && el.value ? el.value : fallback; };
+  return {
+    type: read("safetyDocType", "auto"),
+    eyes: read("safetyApprovalEyes", "4"),
+    theme: read("safetyColorTheme", "navy")
+  };
+}
+function getSafetyDocumentPalette(theme) {
+  const palettes = {
+    navy: { primary: "26345A", accent: "DCE4F2", text: "202938" },
+    teal: { primary: "006B70", accent: "D9EEEE", text: "173638" },
+    green: { primary: "276749", accent: "DDF1E4", text: "1F3828" },
+    burgundy: { primary: "7A263A", accent: "F2DDE2", text: "42232B" },
+    orange: { primary: "B45309", accent: "FCE8D2", text: "4A2D16" },
+    slate: { primary: "475569", accent: "E2E8F0", text: "26313D" }
+  };
+  return palettes[theme] || palettes.navy;
+}
+
 window.createOfficeFileFromAnswer = async (answer, format) => {
   const content = String(answer || "").trim();
   if (!content) { alert("There is no AI response to export."); return; }
@@ -2830,12 +2876,14 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       const d = await loadDocxLibrary();
       const border = { style: d.BorderStyle.SINGLE, size: 1, color: "B7C0CC" };
       const borders = { top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border };
+      const safetyOptions = getSafetyDocumentOptions();
+      const safetyPalette = getSafetyDocumentPalette(safetyOptions.theme);
       const cell = (text, header = false, cellWidth) => new d.TableCell({
         children: [new d.Paragraph({
-          children: [new d.TextRun({ text: cleanOfficeText(String(text || "").replace(/\|/g, " ")).trim(), bold: header, size: 20, color: header ? "FFFFFF" : "202938" })],
+          children: [new d.TextRun({ text: cleanOfficeText(String(text || "").replace(/\|/g, " ")).trim(), bold: header, size: 20, color: header ? "FFFFFF" : safetyPalette.text })],
           spacing: { before: 50, after: 50 }
         })],
-        shading: header ? { fill: "26345A" } : undefined,
+        shading: header ? { fill: safetyPalette.primary } : undefined,
         verticalAlign: d.VerticalAlign.CENTER,
         width: cellWidth,
         margins: { top: 90, bottom: 90, left: 100, right: 100 }
@@ -2891,7 +2939,8 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       children.push(new d.Paragraph({ children: [new d.TextRun({ text: base.replace(/-/g, " "), bold: true, size: 30, color: "26345A" })], alignment: d.AlignmentType.CENTER, spacing: { after: 260 } }));
 
       // Apply the MOP/SOP safety form only to safety-document exports; keep other Word reports unchanged.
-      const isSafetyDocument = /\b(?:MOP|SOP|RAMS|PTW|EOP|method of procedure|standard operating procedure|risk assessment)\b/i.test(base + "\n" + content);
+      const selectedSafetyType = safetyOptions.type === "auto" ? "" : safetyOptions.type;
+      const isSafetyDocument = !!selectedSafetyType || /\b(?:MOP|SOP|RAMS|PTW|EOP|method of procedure|standard operating procedure|risk assessment)\b/i.test(base + "\n" + content);
       if (isSafetyDocument) {
         // Reusable MOP/SOP front matter based on the user's supplied reference layout.
         // Blank fields are intentional: never invent document control or contact details.
@@ -2901,7 +2950,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
             width: { size: 9360, type: d.WidthType.DXA }, columnWidths: [9360], borders,
             rows: [new d.TableRow({ children: [new d.TableCell({
               children: [new d.Paragraph({ children: [new d.TextRun({ text: label.toUpperCase(), bold: true, color: "FFFFFF", size: 21 })], spacing: { before: 50, after: 50 } })],
-              shading: { fill: "26345A" }, verticalAlign: d.VerticalAlign.CENTER,
+              shading: { fill: safetyPalette.primary }, verticalAlign: d.VerticalAlign.CENTER,
               width: { size: 9360, type: d.WidthType.DXA }, margins: { top: 90, bottom: 90, left: 120, right: 120 }
             })] })]
           }));
@@ -2958,7 +3007,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           ["Other PPE", "☐", "Identify Other PPE", "[Specify]"]
         ]);
         // Add document-type-specific operational sections without inventing site data.
-        const documentTypeText = (base + "\n" + content).toUpperCase();
+        const documentTypeText = (selectedSafetyType || (base + "\n" + content)).toUpperCase();
         const isEOP = /\bEOP\b|EMERGENCY OPERATING PROCEDURE/.test(documentTypeText);
         const isRAMS = /\bRAMS\b|RISK ASSESSMENT|METHOD STATEMENT/.test(documentTypeText);
         if (isEOP) {
@@ -3009,13 +3058,38 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
             ["Required Competence / Training", "Pre-Task Briefing / Toolbox Talk", "Emergency Arrangement", "Stop-Work / Escalation Role"],
             ["[List task-specific competence]", "[Record briefing and attendees]", "[Enter site-approved arrangements]", "[Enter role / contact]"]
           ]);
-          sectionBar("RAMS – Review and Acceptance");
-          addTemplateTable([
-            ["Prepared By", "Reviewed By", "Approved By", "Workforce Briefed / Acknowledged"],
-            ["[Name / Date]", "[Competent reviewer / Date]", "[Authorized approver / Date]", "[Names / signatures / date]"]
-          ]);
+          sectionBar("RAMS – Review and Acceptance (" + safetyOptions.eyes + "-Eyes Workflow)");
+          if (safetyOptions.eyes === "5") {
+            addTemplateTable([
+              ["Prepared By", "Independent Checker", "Independent Reviewer", "Authorized Approver"],
+              ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"],
+              ["Workforce Briefing / Acknowledgement", "Briefing Date", "Related PTW / MOP Reference", "Approval Status"],
+              ["[Names / Signatures]", "[Enter date]", "[Enter reference]", "[Pending / Approved]"]
+            ]);
+          } else {
+            addTemplateTable([
+              ["Prepared By", "Independent Checker", "Authorized Approver"],
+              ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"],
+              ["Workforce Briefing / Acknowledgement", "Briefing Date", "Approval Status"],
+              ["[Names / Signatures]", "[Enter date]", "[Pending / Approved]"]
+            ]);
+          }
         }
-        children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Prepared by: ____________________     Reviewed by: ____________________     Approved by: ____________________", size: 18, color: "202938" })], spacing: { before: 160, after: 80 } }));
+        if (!isRAMS) {
+          sectionBar("Document Review & Approval (" + safetyOptions.eyes + "-Eyes Workflow)");
+          if (safetyOptions.eyes === "5") {
+            addTemplateTable([
+              ["Prepared By", "Independent Checker", "Independent Reviewer", "Authorized Approver"],
+              ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"]
+            ]);
+          } else {
+            addTemplateTable([
+              ["Prepared By", "Independent Checker", "Authorized Approver"],
+              ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"]
+            ]);
+          }
+        }
+        children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Prepared by: ____________________     Reviewed by: ____________________     Approved by: ____________________", size: 18, color: safetyPalette.text })], spacing: { before: 160, after: 80 } }));
         children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Page numbering and final document control to be completed during competent-person review.", italics: true, size: 16, color: "64748B" })], alignment: d.AlignmentType.CENTER, spacing: { after: 180 } }));
   
       }
