@@ -840,7 +840,7 @@ window.generateWritingDraft = () => {
     "For checklist or register output, use a Markdown pipe table with a header row and separator row so Excel export can place fields in separate columns. Keep each checklist item or record on its own row.",
     "For safety-critical, electrical, mechanical, or mission-critical procedures, clearly mark the document as a draft for competent-person review and require site-approved procedures, permits, isolation/LOTO and risk assessment where applicable. Do not present generic steps as authorization to operate equipment.",
     "Add appropriate Prepared By, Reviewed By, Approved By, revision, and remarks fields when suitable."
-  ].join("\n");
+  ].join("\n") : "";
 
   const instruction = [
     "Task: " + (wantsStructuredDocument ? "Create the requested complete professional document" : mode === "grammar" ? "Improve Grammar" : mode === "expand" ? "Expand Text" : "Rewrite") + ".",
