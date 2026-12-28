@@ -13,13 +13,118 @@ export default async function handler(req, res) {
       message,
       history = [],
       provider = "openrouter",
-      attachments = []
+      attachments = [],
+      action = "chat",
+      referenceImage = null,
+      imageSize = "1536x1024",
+      imageQuality = "high"
     } = req.body || {};
 
-    if (
-      typeof message !== "string" ||
-      !message.trim()
-    ) {
+    // UNIVERSAL CREATOR: IMAGE GENERATION / EDITING
+    if (action === "generate_image" || action === "edit_image") {
+      const apiKey = process.env.OPENAI_API_KEY;
+
+      if (!apiKey) {
+        return res.status(500).json({
+          error: "Image generation needs OPENAI_API_KEY in Vercel."
+        });
+      }
+
+      if (typeof message !== "string" || !message.trim()) {
+        return res.status(400).json({
+          error: "Please describe the image you want."
+        });
+      }
+
+      const prompt = [
+        "Create a polished, professional visual design.",
+        "Suitable for recruitment banners, signage, safety posters, advertisements, logos and infographics.",
+        "Use readable typography, clear hierarchy and balanced spacing.",
+        "Preserve supplied names, numbers, salary figures, dates and contact details exactly.",
+        "Do not invent missing facts.",
+        "For Gulf safety visuals, do not claim regulatory compliance unless the exact standard is supplied.",
+        "User request: " + message.trim()
+      ].join("\n\n");
+
+      let endpoint;
+      let payload;
+
+      if (action === "edit_image") {
+        if (typeof referenceImage !== "string") {
+          return res.status(400).json({
+            error: "Send the current image as referenceImage data URL."
+          });
+        }
+
+        const match = referenceImage.match(
+          /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/i
+        );
+
+        if (!match || match[2].length > 20 * 1024 * 1024) {
+          return res.status(400).json({
+            error: "Reference image must be PNG, JPEG or WebP and under 15 MB."
+          });
+        }
+
+        endpoint = "https://api.openai.com/v1/images/edits";
+
+        payload = {
+          model: "gpt-image-2.5-sunburst",
+          images: [{ image_url: referenceImage }],
+          prompt,
+          size: imageSize,
+          quality: imageQuality,
+          output_format: "png",
+          n: 1
+        };
+      } else {
+        endpoint = "https://api.openai.com/v1/images/generations";
+
+        payload = {
+          model: "gpt-image-2.5-flare",
+          prompt,
+          size: imageSize,
+          quality: imageQuality,
+          output_format: "png",
+          n: 1
+        };
+      }
+
+      const imageResponse = await fetch(endpoint, {
+        method: "POST",
+        signal: controller.signal,
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const imageData = await imageResponse.json().catch(() => ({}));
+
+      if (!imageResponse.ok) {
+        return res.status(imageResponse.status).json({
+          error: imageData.error?.message || "Image generation failed."
+        });
+      }
+
+      const generated = imageData.data?.[0];
+
+      if (!generated?.b64_json) {
+        return res.status(502).json({
+          error: "Image provider returned no image data."
+        });
+      }
+
+      return res.status(200).json({
+        image: `data:image/png;base64,${generated.b64_json}`,
+        revisedPrompt: generated.revised_prompt || prompt,
+        provider: "openai-image",
+        action
+      });
+    }
+
+    if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
         error: "Please enter a message."
       });
@@ -31,7 +136,6 @@ export default async function handler(req, res) {
       "Help with questions, writing, coding, translation, explanations and general tasks. " +
       "Be accurate, direct and avoid unnecessary repetition.";
 
-    // CHAT HISTORY
     const validHistory = [];
 
     if (Array.isArray(history)) {
@@ -46,9 +150,7 @@ export default async function handler(req, res) {
 
         let role = item.role;
 
-        if (role === "model") {
-          role = "assistant";
-        }
+        if (role === "model") role = "assistant";
 
         if (
           typeof content === "string" &&
@@ -65,7 +167,6 @@ export default async function handler(req, res) {
 
     const cleanMessage = message.trim();
 
-    // IMAGE ATTACHMENTS
     if (!Array.isArray(attachments) || attachments.length > 5) {
       return res.status(400).json({
         error: "Please attach no more than 5 images."
@@ -122,21 +223,12 @@ export default async function handler(req, res) {
       : cleanMessage;
 
     const messages = [
-      {
-        role: "system",
-        content: instructions
-      },
+      { role: "system", content: instructions },
       ...validHistory,
-      {
-        role: "user",
-        content: userContent
-      }
+      { role: "user", content: userContent }
     ];
 
-    // =====================================
-    // OPENROUTER FREE AI - LIVE STREAMING
-    // =====================================
-
+    // OPENROUTER
     if (provider === "openrouter") {
       const apiKey = process.env.OPENROUTER_API_KEY;
 
@@ -151,34 +243,27 @@ export default async function handler(req, res) {
         {
           method: "POST",
           signal: controller.signal,
-
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${apiKey}`,
             "HTTP-Referer": "https://maryamora-ai.vercel.app",
             "X-Title": "MARYAMORA AI"
           },
-
           body: JSON.stringify({
             model: "openrouter/free",
             messages,
             max_tokens: 800,
             temperature: 0.5,
             stream: true,
-            provider: {
-              sort: "latency"
-            }
+            provider: { sort: "latency" }
           })
         }
       );
 
       if (!upstream.ok) {
         const data = await upstream.json().catch(() => ({}));
-
         return res.status(upstream.status).json({
-          error:
-            data.error?.message ||
-            "OpenRouter request failed."
+          error: data.error?.message || "OpenRouter request failed."
         });
       }
 
@@ -195,9 +280,7 @@ export default async function handler(req, res) {
         "X-Accel-Buffering": "no"
       });
 
-      if (res.flushHeaders) {
-        res.flushHeaders();
-      }
+      if (res.flushHeaders) res.flushHeaders();
 
       const reader = upstream.body.getReader();
       const decoder = new TextDecoder();
@@ -208,15 +291,12 @@ export default async function handler(req, res) {
 
       const send = data => {
         if (!res.destroyed && !res.writableEnded) {
-          res.write(
-            `data: ${JSON.stringify(data)}\n\n`
-          );
+          res.write(`data: ${JSON.stringify(data)}\n\n`);
         }
       };
 
       const processBlock = block => {
         const lines = block.split(/\r?\n/);
-
         const dataLines = lines
           .filter(line => line.startsWith("data:"))
           .map(line => line.slice(5).trim());
@@ -224,7 +304,6 @@ export default async function handler(req, res) {
         if (!dataLines.length) return;
 
         const raw = dataLines.join("\n");
-
         if (!raw || raw === "[DONE]") return;
 
         let data;
@@ -237,14 +316,11 @@ export default async function handler(req, res) {
         }
 
         if (data.error) {
-          streamError =
-            data.error.message ||
-            "OpenRouter streaming error.";
+          streamError = data.error.message || "OpenRouter streaming error.";
           return;
         }
 
-        const content =
-          data.choices?.[0]?.delta?.content;
+        const content = data.choices?.[0]?.delta?.content;
 
         if (typeof content === "string" && content) {
           totalTokens++;
@@ -264,28 +340,17 @@ export default async function handler(req, res) {
       try {
         while (true) {
           const result = await reader.read();
-
           if (result.done) break;
 
-          buffer += decoder.decode(result.value, {
-            stream: true
-          });
+          buffer += decoder.decode(result.value, { stream: true });
 
           let boundary;
 
-          while (
-            (boundary = buffer.search(/\r?\n\r?\n/)) !== -1
-          ) {
+          while ((boundary = buffer.search(/\r?\n\r?\n/)) !== -1) {
             const block = buffer.slice(0, boundary);
+            const separator = buffer.slice(boundary).match(/^\r?\n\r?\n/)[0];
 
-            const separator = buffer
-              .slice(boundary)
-              .match(/^\r?\n\r?\n/)[0];
-
-            buffer = buffer.slice(
-              boundary + separator.length
-            );
-
+            buffer = buffer.slice(boundary + separator.length);
             processBlock(block);
 
             if (streamError) break;
@@ -303,8 +368,6 @@ export default async function handler(req, res) {
         if (streamError) {
           send({ error: streamError });
         } else if (totalTokens === 0) {
-          // FALLBACK: retry once without streaming if the free model
-          // closes the stream without sending any answer tokens.
           try {
             const retryResponse = await fetch(
               "https://openrouter.ai/api/v1/chat/completions",
@@ -323,9 +386,7 @@ export default async function handler(req, res) {
                   max_tokens: 1000,
                   temperature: 0.5,
                   stream: false,
-                  provider: {
-                    sort: "latency"
-                  }
+                  provider: { sort: "latency" }
                 })
               }
             );
@@ -347,10 +408,7 @@ export default async function handler(req, res) {
 
             if (retryAnswer) {
               send({ token: retryAnswer });
-              send({
-                done: true,
-                provider: "openrouter"
-              });
+              send({ done: true, provider: "openrouter" });
             } else {
               send({
                 error: "OpenRouter returned an empty response. Please try again."
@@ -358,27 +416,20 @@ export default async function handler(req, res) {
             }
           } catch (retryError) {
             send({
-              error:
-                retryError.name === "AbortError"
-                  ? "OpenRouter response timed out."
-                  : retryError.message || "OpenRouter retry failed. Please try again."
+              error: retryError.name === "AbortError"
+                ? "OpenRouter response timed out."
+                : retryError.message || "OpenRouter retry failed. Please try again."
             });
           }
         } else {
-          send({
-            done: true,
-            provider: "openrouter"
-          });
+          send({ done: true, provider: "openrouter" });
         }
-
       } catch (error) {
         send({
-          error:
-            error.name === "AbortError"
-              ? "OpenRouter response timed out."
-              : "Streaming interrupted. Please try again."
+          error: error.name === "AbortError"
+            ? "OpenRouter response timed out."
+            : "Streaming interrupted. Please try again."
         });
-
       } finally {
         try {
           reader.releaseLock();
@@ -392,10 +443,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    // =====================================
     // OPENAI
-    // =====================================
-
     if (provider === "openai") {
       const apiKey = process.env.OPENAI_API_KEY;
 
@@ -410,24 +458,17 @@ export default async function handler(req, res) {
         {
           method: "POST",
           signal: controller.signal,
-
           headers: {
             "Content-Type": "application/json",
             "Authorization": `Bearer ${apiKey}`
           },
-
           body: JSON.stringify({
             model: "gpt-4.1-mini",
             instructions,
-
             input: [
               ...validHistory,
-              {
-                role: "user",
-                content: cleanMessage
-              }
+              { role: "user", content: cleanMessage }
             ],
-
             max_output_tokens: 800
           })
         }
@@ -437,9 +478,7 @@ export default async function handler(req, res) {
 
       if (!response.ok) {
         return res.status(response.status).json({
-          error:
-            data.error?.message ||
-            "OpenAI request failed."
+          error: data.error?.message || "OpenAI request failed."
         });
       }
 
@@ -458,10 +497,7 @@ export default async function handler(req, res) {
       });
     }
 
-    // =====================================
     // GOOGLE GEMINI
-    // =====================================
-
     if (provider === "gemini") {
       const apiKey = process.env.GEMINI_API_KEY;
 
@@ -472,24 +508,16 @@ export default async function handler(req, res) {
       }
 
       const contents = validHistory.map(item => ({
-        role:
-          item.role === "assistant"
-            ? "model"
-            : "user",
-
-        parts: [
-          { text: item.content }
-        ]
+        role: item.role === "assistant" ? "model" : "user",
+        parts: [{ text: item.content }]
       }));
 
       contents.push({
         role: "user",
-
         parts: [
           {
             text: cleanMessage || "Please inspect the attached image(s)."
           },
-
           ...imageParts.map(image => ({
             inline_data: {
               mime_type: image.mimeType,
@@ -504,20 +532,14 @@ export default async function handler(req, res) {
         {
           method: "POST",
           signal: controller.signal,
-
           headers: {
             "Content-Type": "application/json"
           },
-
           body: JSON.stringify({
             contents,
-
             systemInstruction: {
-              parts: [
-                { text: instructions }
-              ]
+              parts: [{ text: instructions }]
             },
-
             generationConfig: {
               temperature: 0.5,
               maxOutputTokens: 800
@@ -530,9 +552,7 @@ export default async function handler(req, res) {
 
       if (!response.ok) {
         return res.status(response.status).json({
-          error:
-            data.error?.message ||
-            "Gemini request failed."
+          error: data.error?.message || "Gemini request failed."
         });
       }
 
@@ -555,10 +575,6 @@ export default async function handler(req, res) {
       });
     }
 
-    // =====================================
-    // INVALID PROVIDER
-    // =====================================
-
     return res.status(400).json({
       error: "Unsupported AI provider."
     });
@@ -570,17 +586,15 @@ export default async function handler(req, res) {
       if (!res.destroyed && !res.writableEnded) {
         res.end();
       }
-
       return;
     }
 
     return res.status(
       error.name === "AbortError" ? 504 : 500
     ).json({
-      error:
-        error.name === "AbortError"
-          ? "AI provider took too long. Please try again."
-          : "Server error: " + error.message
+      error: error.name === "AbortError"
+        ? "AI provider took too long. Please try again."
+        : "Server error: " + error.message
     });
 
   } finally {
