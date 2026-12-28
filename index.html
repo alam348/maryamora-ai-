@@ -88,6 +88,7 @@ td input{border:0;margin:0;min-width:80px}
 /* AI Writing: text-first, paper preview, correction before export */
 #aiWritingPanel label{display:block;color:#c5a6ff;font-size:13px;margin-top:8px}
 #aiWritingPanel textarea{width:100%;box-sizing:border-box;min-height:170px;margin-top:6px}
+.writing-approval-workflow{margin-top:28px;page-break-inside:avoid}.writing-approval-workflow h2{color:var(--doc-primary);border-bottom:2px solid var(--doc-accent);padding-bottom:8px}.approval-note{font-size:.9em;color:#596273}.approval-table-wrap{width:100%;overflow-x:auto}.approval-table{width:100%;border-collapse:collapse;font-size:.88em}.approval-table th{background:var(--doc-primary);color:#fff;text-align:left}.approval-table th,.approval-table td{border:1px solid #c7cbd1;padding:8px;vertical-align:top}.approval-table td{color:var(--doc-text)}
 .writing-document-page{background:#fff;color:#202938;max-width:820px;width:100%;box-sizing:border-box;margin:12px auto;padding:28px 24px;min-height:680px;border-radius:3px;box-shadow:0 3px 16px rgba(0,0,0,.25);font-family:Arial,Helvetica,sans-serif;line-height:1.55;overflow-wrap:anywhere}
 .writing-page-brand{font-size:10px;letter-spacing:1.2px;color:var(--doc-primary,#64748b);border-bottom:2px solid var(--doc-primary,#26345a);padding-bottom:10px;margin-bottom:22px;font-weight:700}
 .writing-page-content h1,.writing-page-content h2,.writing-page-content h3{color:var(--doc-primary,#26345a);line-height:1.25;margin:20px 0 9px}
@@ -901,7 +902,8 @@ window.generateWritingDraft = () => {
 
   const titleMatch = details.match(/\b(UPS|EOP|SOP|MOP|RAMS|CV|Resume|Report|Checklist|Letter|Email|Policy|Manual)\b/i);
   const topicType = selectedOptions.type !== "auto" ? selectedOptions.type : (titleMatch ? titleMatch[1].toUpperCase() : "AI-Document");
-  $("writingTopic").value = "MARYAMORA-" + topicType;
+  const writingTopicField = $("writingTopic");
+  if (writingTopicField) writingTopicField.value = "MARYAMORA-" + topicType;
   $("prompt").value = instruction;
   $("writingStatus").textContent = "Generating your draft. It will appear below for review; no file will download automatically.";
   const toolbar = $("officeExportToolbar");
@@ -1420,7 +1422,9 @@ window.sendMessage = async()=>{
       page.style.setProperty("--doc-primary", "#" + previewPalette.primary);
       page.style.setProperty("--doc-accent", "#" + previewPalette.accent);
       page.style.setProperty("--doc-text", "#" + previewPalette.text);
-      page.innerHTML = '<div class="writing-page-brand">MARYAMORA AI · DOCUMENT PREVIEW</div><div class="writing-page-content">' + renderWritingPagePreview(answer) + '</div><div class="writing-page-footer">DRAFT PREVIEW · Review all details before use</div>';
+      const approvalEyes = previewOptions.eyes === "5" ? "5" : "4";
+      const previewBody = renderWritingPagePreview(removeGeneratedApprovalSection(answer));
+      page.innerHTML = '<div class="writing-page-brand">MARYAMORA AI · DOCUMENT PREVIEW</div><div class="writing-page-content">' + previewBody + buildApprovalWorkflowPreview(approvalEyes) + '</div><div class="writing-page-footer">DRAFT PREVIEW · Review all details before use</div>';
       loadingMessage.appendChild(page);
 
       const reviewPanel = document.createElement("div");
@@ -3000,6 +3004,15 @@ function getSafetyDocumentOptions() {
     theme: read("safetyColorTheme", "navy")
   };
 }
+function buildApprovalWorkflowPreview(eyes) {
+  const roles = eyes === "5" ? ["Prepared By", "Independent Technical Checker", "Independent Reviewer", "HSE / Safety Approver", "Authorized Approver / Document Issuer"] : ["Prepared By", "Independent Checker"];
+  const rows = roles.map((role, index) => `<tr><td>${index + 1}. ${role}</td><td>To be completed</td><td>________________</td><td>____________</td></tr>`).join("");
+  return `<section class="writing-approval-workflow"><h2>Document Review &amp; Approval (${eyes}-Eyes Workflow)</h2><p class="approval-note">Complete each field by the named, authorized person. This draft does not represent approval.</p><div class="approval-table-wrap"><table class="approval-table"><thead><tr><th>Approval Role</th><th>Name</th><th>Signature</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+function removeGeneratedApprovalSection(markdown) {
+  return String(markdown || "").replace(/(?:^|\n)\s{0,3}(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:Document\s+)?(?:Approval\s*(?:&amp;|&)\s*Sign[- ]?Off|Document\s+Review\s*&\s*Approval|Approval\s+and\s+Sign[- ]?Off)[^\n]*[\s\S]*?(?=\n\s{0,3}#{1,6}\s|\n\s*\d+[.)]\s+[A-Z]|$)/i, "\n");
+}
+
 function getSafetyDocumentPalette(theme) {
   const palettes = {
     navy: { primary: "26345A", accent: "DCE4F2", text: "202938" },
@@ -3131,8 +3144,8 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         sectionBar("Emergency Contact Information");
         addTemplateTable([
           ["Company", "Escalation Details", "Designation", "Contact Details"],
-          ["[Enter Company]", "[Enter Escalation Route]", "[Enter Role]", "[Enter Phone / Email]"],
-          ["[Enter Company]", "[Enter Escalation Route]", "[Enter Role]", "[Enter Phone / Email]"]
+          ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+          ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
         ]);
         sectionBar("Procedure Indicators / Legend");
         addTemplateTable([
@@ -3147,7 +3160,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         sectionBar("Isolations Required");
         addTemplateTable([
           ["Equipment / Source", "Isolation Point", "LOTO Reference", "Verified By / Time"],
-          ["[Identify source]", "[Identify point]", "[Enter reference]", "[Complete before work]"]
+          ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
         ]);
         sectionBar("Safety Procedure");
         addTemplateTable([
@@ -3160,16 +3173,16 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           ["IMPORTANT: These are template prompts. The competent person must verify site-specific hazards, isolation points, emergency contacts and controls before approval or use."]
         ]);
         sectionBar("Tools Required");
-        addTemplateTable([["No.", "Tool Description", "Quantity", "Inspection / Calibration Status"], ["1", "[Enter tool]", "[Qty]", "[Verify before use]"], ["2", "[Enter tool]", "[Qty]", "[Verify before use]"]]);
+        addTemplateTable([["No.", "Tool Description", "Quantity", "Inspection / Calibration Status"], ["1", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"], ["2", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]]);
         sectionBar("Spare Parts Required");
-        addTemplateTable([["No.", "Part Description", "Part Number", "Quantity"], ["1", "[Enter part]", "[Enter number]", "[Qty]"], ["2", "[Enter part]", "[Enter number]", "[Qty]"]]);
+        addTemplateTable([["No.", "Part Description", "Part Number", "Quantity"], ["1", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"], ["2", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]]);
         sectionBar("Personal Protective Equipment (PPE)");
         addTemplateTable([
           ["PPE Item", "Required / Applicable", "PPE Item", "Required / Applicable"],
           ["⛑ Hard Hat", "☐", "🥾 Safety Shoes", "☐"],
           ["🔇 Ear Plugs", "☐", "🦺 Hi-Vis Vest", "☐"],
           ["🥽 Safety Goggles", "☐", "🧤 Gloves", "☐"],
-          ["Other PPE", "☐", "Identify Other PPE", "[Specify]"]
+          ["Other PPE", "☐", "Identify Other PPE", "To Be Confirmed"]
         ]);
         // Add document-type-specific operational sections without inventing site data.
         const documentTypeText = (selectedSafetyType || (base + "\n" + content)).toUpperCase();
@@ -3179,49 +3192,49 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           sectionBar("EOP – Emergency Scenario and Activation Criteria");
           addTemplateTable([
             ["Scenario / Event", "Trigger / Alarm / Condition", "Affected System / Area", "EOP Reference"],
-            ["[Enter emergency scenario]", "[Enter verified trigger]", "[Enter system / area]", "[Enter reference]"]
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
           ]);
           sectionBar("EOP – Immediate Actions and Response Sequence");
           addTemplateTable([
             ["Step", "Action / Instruction", "Responsible Role", "Communication / Notification", "Verification"],
-            ["1", "[State the first approved action]", "[Role]", "[Who to notify / method]", "[How to verify]"],
-            ["2", "[State the next approved action]", "[Role]", "[Who to notify / method]", "[How to verify]"],
-            ["3", "[Continue using the site-approved sequence]", "[Role]", "[Who to notify / method]", "[How to verify]"]
+            ["1", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["2", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["3", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
           ]);
           sectionBar("EOP – Escalation, Decision Points and Recovery");
           addTemplateTable([
             ["Decision / Condition", "Required Response", "Escalation Contact / Role", "Go / No-Go Criteria"],
-            ["[Enter verified condition]", "[Enter approved response]", "[Enter role / contact]", "[Enter acceptance criteria]"],
-            ["[Recovery / restoration condition]", "[Approved recovery steps]", "[Enter role / contact]", "[Authorization required]"]
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
           ]);
           sectionBar("EOP – Stand-down, Handover and Records");
           addTemplateTable([
             ["System Status / Safe State", "Handover To", "Event Log / Evidence", "Authorization to Stand Down"],
-            ["[Verify against site procedure]", "[Name / role]", "[Log / report reference]", "[Authorized person]"]
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
           ]);
         }
         if (isRAMS) {
           sectionBar("RAMS – Work Scope and Method Statement");
           addTemplateTable([
             ["Work Activity", "Exact Work Location", "Work Team / Supervisor", "Permit / Related Procedure"],
-            ["[Describe the task]", "[Enter site / area]", "[Enter roles]", "[Enter PTW / MOP / SOP reference]"]
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
           ]);
           sectionBar("RAMS – Task Sequence, Hazards and Risk Controls");
           addTemplateTable([
             ["Step", "Work Sequence", "Hazard / Potential Consequence", "Initial Risk (L×S)", "Control Measures", "Residual Risk (L×S)", "Responsible Person"],
-            ["1", "[Describe task step]", "[Identify task-specific hazard and consequence]", "[Assess]", "[List verified controls]", "[Reassess]", "[Role]"],
-            ["2", "[Describe task step]", "[Identify task-specific hazard and consequence]", "[Assess]", "[List verified controls]", "[Reassess]", "[Role]"],
-            ["3", "[Describe task step]", "[Identify task-specific hazard and consequence]", "[Assess]", "[List verified controls]", "[Reassess]", "[Role]"]
+            ["1", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["2", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["3", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
           ]);
           sectionBar("RAMS – Risk Rating Guide (Complete to Site Matrix)");
           addTemplateTable([
             ["Likelihood (L)", "Severity (S)", "Risk Score", "Risk Band / Acceptance", "Site Matrix Reference"],
-            ["[1–5 per site matrix]", "[1–5 per site matrix]", "L × S", "[Low / Medium / High per site matrix]", "[Enter approved matrix revision]"]
+            ["To Be Confirmed", "To Be Confirmed", "L × S", "To Be Confirmed", "To Be Confirmed"]
           ]);
           sectionBar("RAMS – Competence, Briefing and Emergency Arrangements");
           addTemplateTable([
             ["Required Competence / Training", "Pre-Task Briefing / Toolbox Talk", "Emergency Arrangement", "Stop-Work / Escalation Role"],
-            ["[List task-specific competence]", "[Record briefing and attendees]", "[Enter site-approved arrangements]", "[Enter role / contact]"]
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
           ]);
           sectionBar("RAMS – Review and Acceptance (" + safetyOptions.eyes + "-Eyes Workflow)");
           if (safetyOptions.eyes === "5") {
@@ -3236,9 +3249,9 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           } else {
             addTemplateTable([
               ["Prepared By", "Independent Checker (different person)", "Site Authorized Approver (separate from eye count)"],
-              ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"],
+              ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
               ["Workforce Briefing / Acknowledgement", "Briefing Date", "Approval Status"],
-              ["[Names / Signatures]", "[Enter date]", "[Pending / Approved]"]
+              ["To Be Confirmed", "To Be Confirmed", "Pending / Approved (complete after review)"]
             ]);
           }
         }
@@ -3256,7 +3269,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           } else {
             addTemplateTable([
               ["Prepared By", "Independent Checker (different person)", "Site Authorized Approver (separate from eye count)"],
-              ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"]
+              ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
             ]);
           }
         }
@@ -3367,6 +3380,20 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       });
       flushTable();
       flushParagraphs();
+
+      // Apply the selected 5-Eyes workflow to non-safety Word reports too.
+      // Safety-document exports already include this table in their dedicated template above.
+      if (safetyOptions.eyes === "5" && !isSafetyDocument) {
+        children.push(new d.Paragraph({ text: "", spacing: { before: 180, after: 40 } }));
+        children.push(makeTable([
+          ["5-Eyes Approval Role", "Name / Signature", "Date / Status"],
+          ["1. Prepared By", "________________________", "________________"],
+          ["2. Independent Technical Checker", "________________________", "________________"],
+          ["3. Independent Reviewer", "________________________", "________________"],
+          ["4. HSE / Safety Approver", "________________________", "________________"],
+          ["5. Authorized Approver / Document Issuer", "________________________", "________________"]
+        ]));
+      }
 
       const doc = new d.Document({
         creator: "MARYAMORA AI",
