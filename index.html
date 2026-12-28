@@ -203,6 +203,7 @@ td input{border:0;margin:0;min-width:80px}
     <option value="hi-IN">🎙️ Hindi</option>
     <option value="ur-PK">🎙️ Urdu</option>
     <option value="ar-SA">🎙️ Arabic</option>
+    <option value="bn-IN">🎙️ Bengali</option>
     <option value="ta-IN">🎙️ Tamil</option>
     <option value="kn-IN">🎙️ Kannada</option>
     <option value="ml-IN">🎙️ Malayalam</option>
@@ -2390,7 +2391,7 @@ window.downloadCloudFile = async (storagePath, filename) => {
 
 
 // Dedicated voice typing for the AI Writing text area.
-// Kept separate from the existing AI Chat microphone.
+// Android Chrome is more reliable with one recognition session per spoken phrase.
 let writingRecognition = null;
 let writingVoiceActive = false;
 let writingVoiceBase = "";
@@ -2402,9 +2403,19 @@ window.startWritingVoiceTyping = () => {
   const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
   const status = $("writingVoiceStatus");
   const field = $("writingDetails");
-  if (!field) return;
+  const micButton = $("writingMicButton");
+  const stopButton = $("writingStopButton");
+
+  if (!field) {
+    if (status) status.textContent = "Writing box was not found. Refresh the page and try again.";
+    return;
+  }
+  if (!window.isSecureContext) {
+    if (status) status.textContent = "Microphone requires a secure HTTPS connection. Open the website using https://.";
+    return;
+  }
   if (!SpeechRecognitionAPI) {
-    if (status) status.textContent = "Voice typing is not supported in this browser. Please try Chrome on Android.";
+    if (status) status.textContent = "Speech recognition is not supported by this browser. Please open MARYAMORA AI in the latest Google Chrome.";
     return;
   }
   if (writingVoiceActive && writingRecognition) {
@@ -2417,67 +2428,104 @@ window.startWritingVoiceTyping = () => {
   writingVoiceEnd = typeof field.selectionEnd === "number" ? field.selectionEnd : writingVoiceStart;
   writingVoiceFinal = "";
 
-  const separator = writingVoiceStart > 0 && !/\s$/.test(writingVoiceBase.slice(0, writingVoiceStart)) ? " " : "";
   const language = $("writingVoiceLanguage")?.value || "en-US";
-  writingRecognition = new SpeechRecognitionAPI();
-  writingRecognition.lang = language;
-  writingRecognition.interimResults = true;
-  writingRecognition.continuous = true;
-
-  writingRecognition.onstart = () => {
-    writingVoiceActive = true;
-    if ($("writingMicButton")) $("writingMicButton").textContent = "🎙️ Listening...";
-    if ($("writingStopButton")) $("writingStopButton").style.display = "inline-block";
-    if (status) status.textContent = "Listening in " + language + ". Speak now; your words will appear here.";
-  };
-
-  writingRecognition.onresult = event => {
-    let interim = "";
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      const result = event.results[i];
-      const transcript = result[0] && result[0].transcript ? result[0].transcript : "";
-      if (result.isFinal) writingVoiceFinal += transcript;
-      else interim += transcript;
-    }
-    const spoken = (writingVoiceFinal + interim).trim();
-    const before = writingVoiceBase.slice(0, writingVoiceStart);
-    const after = writingVoiceBase.slice(writingVoiceEnd);
-    const joiner = separator && spoken ? separator : "";
-    field.value = before + joiner + spoken + after;
-    const cursor = (before + joiner + spoken).length;
-    field.setSelectionRange(cursor, cursor);
-  };
-
-  writingRecognition.onerror = event => {
-    if (status) {
-      const reason = event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access in your browser settings." :
-        event.error === "no-speech" ? "No speech detected. Tap Speak to Type and try again." :
-        "Voice typing error: " + (event.error || "unknown error") + ".";
-      status.textContent = reason;
-    }
-  };
-
-  writingRecognition.onend = () => {
-    writingVoiceActive = false;
-    if ($("writingMicButton")) $("writingMicButton").textContent = "🎤 Speak to Type";
-    if ($("writingStopButton")) $("writingStopButton").style.display = "none";
-    if (status && writingVoiceFinal.trim()) status.textContent = "Voice captured. You can edit the text before improving it.";
-    else if (status && !status.textContent.startsWith("Voice typing error") && !status.textContent.startsWith("Microphone permission")) status.textContent = "Voice typing stopped.";
-    writingRecognition = null;
-  };
+  const separator = writingVoiceStart > 0 &&
+    !/\s$/.test(writingVoiceBase.slice(0, writingVoiceStart)) ? " " : "";
 
   try {
-    writingRecognition.start();
+    const recognitionInstance = new SpeechRecognitionAPI();
+    writingRecognition = recognitionInstance;
+    recognitionInstance.lang = language;
+    recognitionInstance.interimResults = true;
+    // continuous=false is more stable on Android Chrome; users can tap again for another phrase.
+    recognitionInstance.continuous = false;
+    recognitionInstance.maxAlternatives = 1;
+
+    recognitionInstance.onstart = () => {
+      writingVoiceActive = true;
+      if (micButton) {
+        micButton.textContent = "🎙️ Listening...";
+        micButton.disabled = true;
+      }
+      if (stopButton) stopButton.style.display = "inline-block";
+      if (status) status.textContent = "Listening in " + language + ". Speak clearly now.";
+    };
+
+    recognitionInstance.onresult = event => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result[0]?.transcript || "";
+        if (result.isFinal) writingVoiceFinal += transcript;
+        else interim += transcript;
+      }
+
+      const spoken = (writingVoiceFinal + interim).trim();
+      const before = writingVoiceBase.slice(0, writingVoiceStart);
+      const after = writingVoiceBase.slice(writingVoiceEnd);
+      const joiner = separator && spoken ? separator : "";
+      field.value = before + joiner + spoken + after;
+
+      const cursor = (before + joiner + spoken).length;
+      try {
+        field.setSelectionRange(cursor, cursor);
+      } catch (_) {}
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+
+    recognitionInstance.onerror = event => {
+      const messages = {
+        "not-allowed": "Microphone access is blocked. Allow microphone permission for Chrome in Android Settings.",
+        "service-not-allowed": "Speech recognition service is blocked or unavailable. Check your internet connection and try Chrome.",
+        "audio-capture": "No microphone was detected. Check your phone microphone and try again.",
+        "no-speech": "No speech detected. Tap Speak to Type and speak a little louder.",
+        "network": "Speech recognition network error. Check your internet connection and try again.",
+        "aborted": "Voice typing was stopped."
+      };
+      if (status) status.textContent = messages[event.error] || ("Voice typing error: " + (event.error || "unknown error") + ".");
+    };
+
+    recognitionInstance.onend = () => {
+      writingVoiceActive = false;
+      if (micButton) {
+        micButton.textContent = "🎤 Speak to Type";
+        micButton.disabled = false;
+      }
+      if (stopButton) stopButton.style.display = "none";
+      if (status && writingVoiceFinal.trim()) {
+        status.textContent = "Voice captured. You can continue speaking or edit the text before improving it.";
+      } else if (status && !status.textContent.startsWith("Microphone") &&
+                 !status.textContent.startsWith("Speech recognition") &&
+                 !status.textContent.startsWith("Voice typing error") &&
+                 !status.textContent.startsWith("No speech") &&
+                 !status.textContent.startsWith("Speech recognition network")) {
+        status.textContent = "Voice typing stopped. Tap Speak to Type to dictate another phrase.";
+      }
+      if (writingRecognition === recognitionInstance) writingRecognition = null;
+    };
+
+    if (status) status.textContent = "Starting microphone...";
+    recognitionInstance.start();
   } catch (error) {
     writingVoiceActive = false;
-    if (status) status.textContent = "Could not start the microphone. Please try again.";
-    if ($("writingMicButton")) $("writingMicButton").textContent = "🎤 Speak to Type";
-    if ($("writingStopButton")) $("writingStopButton").style.display = "none";
+    writingRecognition = null;
+    if (status) status.textContent = "Could not start voice typing: " + (error?.message || String(error)) + ". Close other microphone apps and try again.";
+    if (micButton) {
+      micButton.textContent = "🎤 Speak to Type";
+      micButton.disabled = false;
+    }
+    if (stopButton) stopButton.style.display = "none";
   }
 };
 
 window.stopWritingVoiceTyping = () => {
-  if (writingRecognition && writingVoiceActive) writingRecognition.stop();
+  if (writingRecognition) {
+    try { writingRecognition.stop(); }
+    catch (error) {
+      const status = $("writingVoiceStatus");
+      if (status) status.textContent = "Could not stop voice typing: " + (error?.message || String(error));
+    }
+  }
 };
 
 let recognition = null;
