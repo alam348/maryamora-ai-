@@ -443,8 +443,6 @@ orderBy
 }
 from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
 const SUPABASE_URL = "https://fzcdcbcauklbhfrsxodv.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_iLAGxM3SRJMEa51VNR7rWw_RmZW3P12";
 
@@ -465,16 +463,37 @@ const provider = new GoogleAuthProvider();
 // Supabase Storage uses the signed-in Firebase user's ID token.
 // The bucket remains private; Storage RLS policies restrict each user
 // to the folder whose name matches that user's Firebase UID.
-const supabase = createClient(
-  SUPABASE_URL,
-  SUPABASE_PUBLISHABLE_KEY,
-  {
-    accessToken: async () => {
-      const user = auth.currentUser;
-      return user ? await user.getIdToken() : null;
-    }
+let supabase = null;
+let supabaseLoadPromise = null;
+
+// Load Supabase only when cloud storage is actually used.
+// A Supabase CDN/network problem must never prevent Firebase login.
+async function ensureSupabase() {
+  if (supabase) return supabase;
+
+  if (!supabaseLoadPromise) {
+    supabaseLoadPromise = import("https://esm.sh/@supabase/supabase-js@2")
+      .then(({ createClient }) => {
+        supabase = createClient(
+          SUPABASE_URL,
+          SUPABASE_PUBLISHABLE_KEY,
+          {
+            accessToken: async () => {
+              const user = auth.currentUser;
+              return user ? await user.getIdToken() : null;
+            }
+          }
+        );
+        return supabase;
+      })
+      .catch(error => {
+        supabaseLoadPromise = null;
+        throw error;
+      });
   }
-);
+
+  return supabaseLoadPromise;
+}
 
 const $ = id => document.getElementById(id);
 
@@ -1077,7 +1096,7 @@ function renderWritingPagePreview(text) {
     }
     closeList();
     const numbered = line.match(/^\d+[.)]\s+(.+)$/);
-    if (numbered) { html += "<p class=\\"writing-preview-step\\">" + escapePreviewHtml(line) + "</p>"; continue; }
+    if (numbered) { html += "<p class=\"writing-preview-step\">" + escapePreviewHtml(line) + "</p>"; continue; }
     html += "<p>" + escapePreviewHtml(line).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</p>";
   }
   closeList(); closeTable();
@@ -2074,7 +2093,8 @@ const backupBlob = new Blob(
 );
 
 // Store a private cloud backup in Supabase Storage.
-const { error: storageError } = await supabase.storage
+const storageClient = await ensureSupabase();
+const { error: storageError } = await storageClient.storage
   .from("user-files")
   .upload(storagePath, backupBlob, {
     contentType: "application/json",
@@ -2323,7 +2343,8 @@ window.uploadCloudFile = async () => {
     button.disabled = true;
     $("cloudFileStatus").textContent = "Uploading file...";
 
-    const { error } = await supabase.storage
+    const storageClient = await ensureSupabase();
+    const { error } = await storageClient.storage
       .from("user-files")
       .upload(storagePath, file, {
         cacheControl: "3600",
@@ -2353,7 +2374,8 @@ window.loadCloudFiles = async () => {
   list.textContent = "Loading cloud files...";
 
   try {
-    const { data, error } = await supabase.storage
+    const storageClient = await ensureSupabase();
+    const { data, error } = await storageClient.storage
       .from("user-files")
       .list(user.uid, {
         limit: 100,
@@ -2401,7 +2423,8 @@ window.downloadCloudFile = async (storagePath, filename) => {
 
   try {
     $("cloudFileStatus").textContent = "Preparing download...";
-    const { data, error } = await supabase.storage
+    const storageClient = await ensureSupabase();
+    const { data, error } = await storageClient.storage
       .from("user-files")
       .download(storagePath);
 
