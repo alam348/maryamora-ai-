@@ -959,9 +959,6 @@ window.openLatestWritingInWord = () => {
 };
 function cleanOfficeText(value) {
   return String(value || "")
-    // Remove characters forbidden by XML 1.0 and normalize line endings.
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
-    .replace(/\r\n?/g, "\n")
     .replace(/```[a-zA-Z0-9_-]*\s*([\s\S]*?)```/g, "$1")
     // Remove horizontal rules and Markdown table separator rows.
     .replace(/^\s*(?:[-*_]\s*){3,}\s*$/gm, "")
@@ -1949,55 +1946,61 @@ button.textContent =
 // WORD DOWNLOAD
 // =====================================
 
-window.downloadWord = async () => {
-  const text = $("wordContent").value || "";
-  if (!text.trim()) {
-    alert("Write your document first.");
-    return;
-  }
-  // Create a genuine Office Open XML document, not plain text renamed as .doc.
-  if (typeof window.createOfficeFileFromAnswer !== "function") {
-    alert("Word export is not ready. Please refresh and try again.");
-    return;
-  }
-  try {
-    await window.createOfficeFileFromAnswer(text, "word");
-  } catch (error) {
-    console.error("Word download failed:", error);
-    alert("Could not create the Word file: " + (error.message || String(error)));
-  }
+window.downloadWord = ()=>{
+
+const text =
+$("wordContent").value;
+
+
+if(!text.trim()){
+
+alert("Write your document first.");
+
+return;
+
+}
+
+
+const blob = new Blob(
+
+["\ufeff",text],
+
+{
+
+type:"application/msword"
+
+}
+
+);
+
+
+const url =
+URL.createObjectURL(blob);
+
+const a =
+document.createElement("a");
+
+
+a.href = url;
+
+a.download =
+($("docName").value.trim()||"MARYAMORA")+".doc";
+
+
+document.body.appendChild(a);
+
+a.click();
+
+a.remove();
+
+
+setTimeout(()=>{
+
+URL.revokeObjectURL(url);
+
+},2000);
+
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 // =====================================
@@ -2813,9 +2816,6 @@ async function loadDocxLibrary() {
     };
     script.onerror = () => reject(new Error("Could not load the DOCX library. Check your internet connection and try again."));
     document.head.appendChild(script);
-  }).catch(error => {
-    window.__maryamoraDocxLoading = null;
-    throw error;
   });
   return window.__maryamoraDocxLoading;
 }
@@ -2840,7 +2840,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         margins: { top: 90, bottom: 90, left: 100, right: 100 }
       });
       const makeTable = (matrix) => new d.Table({
-        width: { size: 9360, type: d.WidthType.DXA },
+        width: { size: 100, type: d.WidthType.PERCENTAGE },
         borders,
         rows: matrix.map((row, ri) => new d.TableRow({
           tableHeader: ri === 0,
@@ -2903,7 +2903,10 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
             const level = headingMatch[1].length <= 2 ? d.HeadingLevel.HEADING_1 : d.HeadingLevel.HEADING_2;
             children.push(new d.Paragraph({ text, heading: level, spacing: { before: 180, after: 80 } }));
           } else if (/^[-*•]\s+/.test(line)) {
-            children.push(new d.Paragraph({ text: text.replace(/^[-*•]\s+/, ""), bullet: { indent: 360 }, spacing: { after: 60 } }));
+            // Use a literal bullet instead of Word numbering definitions.
+            // This is more compatible with strict mobile DOCX readers.
+            const bulletText = "• " + text.replace(/^[-*•]\s+/, "");
+            children.push(new d.Paragraph({ text: bulletText, spacing: { after: 60 } }));
           } else {
             children.push(new d.Paragraph({ text, spacing: { after: 80 } }));
           }
