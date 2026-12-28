@@ -84,6 +84,25 @@ td input{border:0;margin:0;min-width:80px}
 #login{margin:30px 12px}
 .chat-controls{align-items:stretch}
 }
+
+/* AI Writing: text-first, paper preview, correction before export */
+#aiWritingPanel label{display:block;color:#c5a6ff;font-size:13px;margin-top:8px}
+#aiWritingPanel textarea{width:100%;box-sizing:border-box;min-height:170px;margin-top:6px}
+.writing-document-page{background:#fff;color:#202938;max-width:820px;width:100%;box-sizing:border-box;margin:12px auto;padding:28px 24px;min-height:680px;border-radius:3px;box-shadow:0 3px 16px rgba(0,0,0,.25);font-family:Arial,Helvetica,sans-serif;line-height:1.55;overflow-wrap:anywhere}
+.writing-page-brand{font-size:10px;letter-spacing:1.2px;color:#64748b;border-bottom:2px solid #26345a;padding-bottom:10px;margin-bottom:22px;font-weight:700}
+.writing-page-content h1,.writing-page-content h2,.writing-page-content h3{color:#26345a;line-height:1.25;margin:20px 0 9px}
+.writing-page-content h1{font-size:23px}.writing-page-content h2{font-size:18px;border-bottom:1px solid #d7deea;padding-bottom:5px}.writing-page-content h3{font-size:15px}
+.writing-page-content p,.writing-page-content li{font-size:13px;color:#26313d;margin:7px 0}
+.writing-page-content ul{padding-left:22px}
+.writing-preview-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:11px;display:table}
+.writing-preview-table th{background:#26345a;color:#fff;text-align:left}
+.writing-preview-table td,.writing-preview-table th{border:1px solid #b7c0cc;padding:6px;vertical-align:top}
+.writing-page-footer{border-top:1px solid #cbd5e1;margin-top:28px;padding-top:8px;font-size:10px;color:#64748b;text-align:center}
+.writing-review-panel{display:flex;flex-direction:column;gap:9px;margin-top:14px;padding:12px;border:1px solid #51436f;border-radius:12px;background:#171729;width:100%;box-sizing:border-box}
+.writing-review-panel strong{color:#c5a6ff}.writing-review-panel p{margin:0;color:#bbb;font-size:12px;line-height:1.5}
+.writing-correction-input{width:100%;box-sizing:border-box;min-height:82px}
+@media(max-width:600px){.writing-document-page{padding:20px 15px;min-height:540px}.writing-page-content h1{font-size:20px}.writing-preview-table{font-size:10px}.writing-preview-table td,.writing-preview-table th{padding:4px}}
+
 </style>
 </head>
 
@@ -187,79 +206,13 @@ td input{border:0;margin:0;min-width:80px}
 <h2 id="toolTitle" class="purple">AI Chat</h2>
 
 <div id="aiWritingPanel" class="panel" style="display:none;margin:12px 0;background:#20203a;border:1px solid #51436f">
-<h3 class="purple" style="margin-top:0">✍️ AI Writing Assistant</h3>
-<p style="color:#aaa;font-size:13px">Write naturally in your own words. MARYAMORA AI will improve your text in the style you choose.</p>
-<label for="documentQuality">Choose document quality</label>
-<select id="documentQuality">
-  <option value="normal" selected>Normal Document – Simple & Easy</option>
-  <option value="professional">Professional Document – Detailed & Formal</option>
-</select>
-<div style="margin-top:14px;padding:12px;border:1px solid #51436f;border-radius:10px;background:#171729">
-  <h4 style="margin:0 0 8px;color:#c5a6ff">Safety Document Format Options</h4>
-  <label for="safetyDocType">Choose document format</label>
-  <select id="safetyDocType">
-    <option value="auto" selected>Auto Detect from Request</option>
-    <option value="MOP">MOP – Method of Procedure</option>
-    <option value="SOP">SOP – Standard Operating Procedure</option>
-    <option value="EOP">EOP – Emergency Operating Procedure</option>
-    <option value="RAMS">RAMS – Risk Assessment & Method Statement</option>
-  </select>
-  <label for="safetyApprovalEyes">Approval / checking workflow</label>
-  <select id="safetyApprovalEyes">
-    <option value="4" selected>4-Eyes – Prepared By + Independent Checker</option>
-    <option value="5">5-Eyes – Prepared By + Checker + Independent Reviewer</option>
-  </select>
-  <label for="safetyColorTheme">Document colour theme</label>
-  <select id="safetyColorTheme">
-    <option value="navy" selected>Navy Blue – Corporate</option>
-    <option value="teal">Teal – Engineering</option>
-    <option value="green">Green – Operations</option>
-    <option value="burgundy">Burgundy – Formal</option>
-    <option value="orange">Orange – Safety</option>
-    <option value="slate">Slate Grey – Minimal</option>
-  </select>
-  <p style="margin:8px 0 0;color:#aaa;font-size:12px">The user chooses the document type, review workflow and colour. These selections guide AI drafting and Word export. Site approval requirements still apply.</p>
-  <div id="safetySelectionPreview" aria-live="polite" style="display:flex;align-items:center;gap:9px;margin-top:10px;padding:9px;border:1px solid #51436f;border-radius:8px;background:#20203a">
-    <span id="safetyThemeSwatch" style="width:22px;height:22px;border-radius:6px;background:#26345A;display:inline-block;flex:0 0 22px"></span>
-    <span id="safetySelectionText" style="font-size:12px;color:#ddd">Auto Detect · 4-Eyes · Navy Blue</span>
-  </div>
-</div>
-<label for="writingTone">Choose writing style</label>
-<select id="writingTone"><option>Professional</option><option>Social</option><option>Casual</option><option>Polite</option><option>Emoji</option><option>Normal</option></select>
-<label for="writingMode">What would you like AI to do?</label>
-<select id="writingMode"><option value="create" selected>Create a Document</option><option value="rewrite">Rewrite</option><option value="grammar">Improve Grammar</option><option value="expand">Expand Text</option></select>
-<label for="writingLanguage">Output language</label>
-<select id="writingLanguage"><option>English</option><option>Hindi</option><option>Urdu</option><option>Arabic</option><option>Bengali</option><option>Tamil</option><option>Kannada</option><option>Malayalam</option><option>Odia</option><option>Gujarati</option><option>Punjabi</option></select>
-<label for="writingDetails">Your text / message</label>
-<textarea id="writingDetails" rows="6" placeholder="Type or paste your message here. Example: Chiller preventive maintenance completed successfully."></textarea>
-<div class="writing-voice-controls" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px">
-  <select id="writingVoiceLanguage" aria-label="Voice typing language" style="flex:1;min-width:130px;margin:0">
-    <option value="en-US">🎙️ English</option>
-    <option value="hi-IN">🎙️ Hindi</option>
-    <option value="ur-PK">🎙️ Urdu</option>
-    <option value="ar-SA">🎙️ Arabic</option>
-    <option value="bn-IN">🎙️ Bengali</option>
-    <option value="ta-IN">🎙️ Tamil</option>
-    <option value="kn-IN">🎙️ Kannada</option>
-    <option value="ml-IN">🎙️ Malayalam</option>
-    <option value="or-IN">🎙️ Odia</option>
-    <option value="gu-IN">🎙️ Gujarati</option>
-    <option value="pa-IN">🎙️ Punjabi</option>
-  </select>
-  <button id="writingMicButton" type="button" onclick="startWritingVoiceTyping()">🎤 Speak to Type</button>
-  <button id="writingStopButton" type="button" onclick="stopWritingVoiceTyping()" style="display:none;background:#8b3445">⏹ Stop</button>
-</div>
-<p id="writingVoiceStatus" class="purple" aria-live="polite" style="font-size:12px;margin:6px 0">Tap Speak to Type and dictate your text.</p>
-<input id="writingTopic" type="hidden" value="MARYAMORA-AI-Writing">
-<div class="panel" style="margin-top:12px;padding:12px;background:#171729;border:1px solid #51436f">
-  <h4 class="purple" style="margin:0 0 8px">🏢 Your Company Branding (Optional)</h4>
-  <p style="color:#aaa;font-size:12px;margin:0 0 8px">Each signed-in user can add their own company logo and details. Nothing is pre-filled for a company.</p>
-  <label for="reportCompanyName">Company name</label><input id="reportCompanyName" placeholder="Enter your company name (optional)" oninput="saveReportBranding()">
-  <label for="reportCompanyTagline">Company tagline / department</label><input id="reportCompanyTagline" placeholder="Example: Data Center Operations & Maintenance" oninput="saveReportBranding()">
-  <label for="reportCompanyLogo">Upload your company logo (PNG, JPG or WebP)</label><input id="reportCompanyLogo" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleReportLogoUpload(this.files && this.files[0])">
-  <div id="reportLogoPreviewWrap" style="display:none;align-items:center;gap:10px;margin-top:10px"><img id="reportLogoPreview" alt="Your company logo preview" style="max-width:110px;max-height:64px;object-fit:contain;background:#fff;border-radius:6px;padding:5px"><span id="reportLogoStatus" style="color:#aaa;font-size:12px"></span><button type="button" class="small-btn" onclick="removeReportLogo()">Remove logo</button></div>
-</div>
-<button type="button" onclick="generateWritingDraft()">✨ Generate Document / Improve Text</button><button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button><p id="writingStatus" class="purple" aria-live="polite"></p>
+<h3 class="purple" style="margin-top:0">✍️ AI Writing</h3>
+<p style="color:#aaa;font-size:13px">Type your request in your own words. MARYAMORA AI will prepare a complete draft for you to review on the page before downloading.</p>
+<label for="writingDetails">What do you want to create or change?</label>
+<textarea id="writingDetails" rows="8" placeholder="Example: Create an EOP for UPS utility power failure. Include purpose, scope, emergency response, communication, safety precautions and recovery."></textarea>
+<button type="button" onclick="generateWritingDraft()">✨ Generate Document Preview</button>
+<button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button>
+<p id="writingStatus" class="purple" aria-live="polite"></p>
 </div>
 
 <label class="ai-provider-label" for="aiProvider">Choose AI Assistant</label>
@@ -839,103 +792,39 @@ $("prompt").placeholder = "Write your message...";
 // =====================================
 window.generateWritingDraft = () => {
   const details = $("writingDetails").value.trim();
-  if (!details) { $("writingStatus").textContent = "Please enter the text you want me to improve."; $("writingDetails").focus(); return; }
-  const tone = $("writingTone").value;
-  const quality = $("documentQuality") ? $("documentQuality").value : "normal";
-  const mode = $("writingMode") ? $("writingMode").value : "rewrite";
-  const language = $("writingLanguage").value;
-  const safetyOptions = getSafetyDocumentOptions();
-  const safetyTypeNames = {
-    MOP: "MOP – Method of Procedure",
-    SOP: "SOP – Standard Operating Procedure",
-    EOP: "EOP – Emergency Operating Procedure",
-    RAMS: "RAMS – Risk Assessment & Method Statement"
-  };
-  const safetyThemeNames = {
-    navy: "Navy Blue – Corporate",
-    teal: "Teal – Engineering",
-    green: "Green – Operations",
-    burgundy: "Burgundy – Formal",
-    orange: "Orange – Safety",
-    slate: "Slate Grey – Minimal"
-  };
-  const normalizedRequest = details.toLowerCase();
-  // Treat voice transcripts and typed prompts identically. Detect common English/Hinglish document requests.
-  const wantsChecklist = /check\s*list|checklist|inspection|daily\s*check|maintenance\s*check|چیک.?لسٹ/i.test(normalizedRequest);
-  const wantsDataCenter = /data\s*cent(er|re)|ups|chiller|ahu|fahu|fcu|generator|mdb|smdb|pdu|rmu|transformer|server\s*room|data hall/i.test(normalizedRequest);
-  const wantsReport = /report|rams|method\s*statement|sop|eop|procedure|log\s*sheet|incident report|maintenance report|inspection report/i.test(normalizedRequest);
-  const wantsDocument = /\b(create|make|prepare|draft|generate|build|write|design)\b|banao|bana\s*do|taiyar|tayyar|likh\s*do|document|word file|pdf|excel|spreadsheet|presentation|powerpoint|\bcv\b|resume|application|official letter|cover letter|email|notice|memo|minutes of meeting|mom|work permit|permit to work|quotation|proposal|invoice|form|schedule|roster|register|template|policy|manual|training material|lesson plan/i.test(normalizedRequest);
-  const wantsStructuredDocument = mode === "create" || wantsDocument || wantsChecklist || wantsReport;
+  if (!details) {
+    $("writingStatus").textContent = "Please type what document or text you need.";
+    $("writingDetails").focus();
+    return;
+  }
 
-  const modeGuide = {
-    create: "Interpret the user's words as a request to CREATE the actual requested document. Do not rewrite, explain, or merely repeat the instruction. Produce a complete, ready-to-review document.",
-    rewrite: "Rewrite and polish the text while keeping its meaning. If the user asks to create a document, create the requested document instead of merely rewriting the instruction.",
-    grammar: "Correct spelling, grammar and punctuation. If the user explicitly asks to create a document, create it rather than only correcting the instruction.",
-    expand: "Expand the request into the complete requested content. Preserve known facts and never invent actual readings, dates, names or results."
-  };
-  const toneGuide = {
-    "Professional": "Use polished, clear, workplace-ready language and professional document structure.",
-    "Social": "Use engaging and natural language suitable for social media.",
-    "Casual": "Use friendly, relaxed and conversational language.",
-    "Polite": "Use courteous, respectful and considerate language.",
-    "Emoji": "Use clear language with a small number of relevant emojis where appropriate.",
-    "Normal": "Use simple, natural and grammatically correct language."
-  };
-
-  const selectedSafetyTypeInstruction = safetyOptions.type === "auto"
-    ? "Document format selection: AUTO DETECT. Infer the exact document type from the user's request. Do not force MOP/SOP/EOP/RAMS if another document type is requested."
-    : "Document format selected by the user: " + safetyTypeNames[safetyOptions.type] + ". Follow this selected format unless the user explicitly asks for a different document type in the request.";
-  const safetyReviewInstruction = "Review workflow selected by the user: " + safetyOptions.eyes + "-Eyes. " +
-    (safetyOptions.eyes === "5"
-      ? "Include Prepared By, Independent Checker and Independent Reviewer as three distinct review roles; show the site-authorized approver separately where required."
-      : "Include Prepared By and a different Independent Checker as two distinct review roles; show the site-authorized approver separately where required.");
-  const safetyThemeInstruction = "Selected document colour theme for Word export: " + (safetyThemeNames[safetyOptions.theme] || safetyThemeNames.navy) + ".";
-  const documentInstruction = wantsStructuredDocument ? [
-    "IMPORTANT: The user is giving an instruction to CREATE the actual requested document, not asking you to rewrite the instruction. Generate the complete document now, whether the instruction came from typing or speech-to-text.",
-    selectedSafetyTypeInstruction,
-    safetyReviewInstruction,
-    safetyThemeInstruction,
-    "Identify the requested document type from the user's intent. Support reports, checklists, RAMS, risk assessments, method statements, SOPs, EOPs, CVs/resumes, job applications, cover letters, official letters, emails, notices, memos, meeting minutes, work permits, quotations, proposals, invoices, forms, policies, manuals, training material, schedules, rosters, registers, maintenance logs, inspection forms, and other reasonable business or personal documents. If the user names a different document type, create that instead of forcing it into a checklist.",
-    quality === "professional"
-      ? (wantsChecklist
-          ? "Create a detailed, workplace-ready inspection checklist with a clear title, site/date/shift/technician fields, logical sections and a Markdown table with columns: Equipment/System | Inspection Point | Expected Condition / Reading | Actual Reading | Status (Pass/Fail/NA) | Remarks. Use one inspection point per row."
-          : "Create a detailed, professionally structured document with a suitable title, clear sections, consistent headings, useful tables or bullet points, and placeholders for missing information. Match the structure to the document type (for example, CV sections for a resume, To/Subject/Body for a letter or email, hazards/controls/PPE for RAMS, and agenda/decisions/actions for meeting minutes).")
-      : (wantsChecklist
-          ? "Create a simple, easy-to-use checklist with a clear title and a compact table. Include only practical fields needed to complete the checks, such as inspection point, expected condition, status and remarks. Keep wording short and clear."
-          : "Create a simple, readable document with a clear title and only the sections needed for the request. Use short paragraphs and straightforward bullets. Avoid unnecessary formal sections, complex tables or lengthy explanations."),
-    wantsDataCenter ? "For data-center documents, use relevant technical terminology and include applicable systems such as UPS, batteries, chiller, AHU/CRAC/FAHU/FCU, generators, MDB/SMDB, PDU, RMU, transformer, fire alarm/suppression, environmental monitoring, access control and housekeeping. Include only systems relevant to the request." : "Use accurate, practical content appropriate to the user's requested subject and document type.",
-    "Never invent names, company details, dates, signatures, actual readings, test results, approvals, certifications, or completed work. Use clear placeholders such as [Company Name], [Date], [Site], [Prepared By], [Enter Reading] wherever information is missing.",
-    "For checklist or register output, use a Markdown pipe table with a header row and separator row so Excel export can place fields in separate columns. Keep each checklist item or record on its own row.",
-    "For safety-critical, electrical, mechanical, or mission-critical procedures, clearly mark the document as a draft for competent-person review and require site-approved procedures, permits, isolation/LOTO and risk assessment where applicable. Do not present generic steps as authorization to operate equipment.",
-    "Add appropriate Prepared By, Reviewed By, Approved By, revision, and remarks fields when suitable."
-  ].join("\n") : "";
+  const lower = details.toLowerCase();
+  const isSafetyDocument = /\b(mop|sop|eop|rams|risk assessment|method statement|method of procedure|standard operating procedure|emergency operating procedure)\b/i.test(details);
+  const isDocumentRequest = /\b(create|make|prepare|draft|generate|write|build|document|report|procedure|checklist|cv|resume|letter|email|notice|memo|minutes|permit|quotation|proposal|invoice|policy|manual|schedule|roster|register|form)\b/i.test(lower) ||
+    /banao|bana do|tayyar|taiyar|likh do|document bana/i.test(lower);
 
   const instruction = [
-    "Task: " + (wantsStructuredDocument ? "Create the requested complete professional document" : mode === "grammar" ? "Improve Grammar" : mode === "expand" ? "Expand Text" : "Rewrite") + ".",
-    modeGuide[mode] || modeGuide.rewrite,
-    "Write the result in " + language + ".",
-    "Selected writing style: " + tone + ". " + (toneGuide[tone] || "Use clear, natural language."),
-    "Selected document quality: " + (quality === "professional" ? "Professional" : "Normal") + ". " +
-      (quality === "professional"
-        ? "Use polished workplace-ready formatting, detailed relevant sections, consistent headings and well-organized tables where useful."
-        : "Keep the result simple, concise, easy to understand and easy to use. Do not add unnecessary professional sections or complicated formatting."),
-    "Preserve the user's intent. Do not invent facts, dates, names, actual readings, inspection results or commitments.",
-    wantsStructuredDocument ? documentInstruction : "Return only the finished text. Do not add an introduction or commentary. Keep a short message concise unless the user asks for a document.",
-    "Use clean formatting. Do not include unnecessary Markdown symbols or decorative horizontal rules. Markdown pipe tables are allowed and required for checklist tables.",
-    "User's original voice/text instruction:\n" + details
+    "You are MARYAMORA AI's professional writing and document assistant.",
+    "Use ONLY the user's typed request below. Automatically understand the intended document type, subject, format, and language. Do not ask the user to select dropdown options.",
+    isDocumentRequest
+      ? "Create the complete requested document now. Present it as a clean, page-ready document with a clear title, sensible section headings, readable paragraphs, useful tables and lists where appropriate."
+      : "Improve, rewrite, expand or correct the user's text according to the request while preserving its original meaning.",
+    "For MOP, SOP, EOP or RAMS requests, automatically use the appropriate professional structure for that document type. Include relevant document control, purpose, scope, responsibilities, prerequisites, hazards and controls, PPE, tools, procedure or emergency response sequence, communication, recovery / handover, and review fields as appropriate.",
+    "Do not invent company names, logos, dates, equipment IDs, contacts, actual readings, isolation points, signatures, approvals, or site-specific emergency instructions. Use clearly marked placeholders for missing information.",
+    isSafetyDocument
+      ? "IMPORTANT SAFETY NOTICE: Mark the document DRAFT FOR COMPETENT-PERSON REVIEW. Site-specific risk assessment, approved procedures, permits, isolation / LOTO, and authorized competent-person approval must be verified before use. Generic content is not authorization to operate equipment."
+      : "Use accurate, relevant information and do not invent facts or commitments.",
+    "Return the complete draft only. Do not create or download a file. The user must review the on-screen draft and may request corrections before choosing to download.",
+    "Use the same language as the user's request unless the user explicitly requests another language.",
+    "USER REQUEST:\n" + details
   ].join("\n\n");
 
-  if (wantsChecklist) $("writingTopic").value = wantsDataCenter ? "Data-Center-Daily-Maintenance-Checklist" : "Professional-Inspection-Checklist";
-  else if (wantsReport) $("writingTopic").value = "Professional-Operations-Report";
-  else if (wantsStructuredDocument) {
-    const docMatch = normalizedRequest.match(/\b(cv|resume|application|letter|email|notice|memo|rams|sop|eop|proposal|quotation|invoice|minutes|policy|manual|form|roster|schedule|register|report)\b/i);
-    const docLabel = docMatch ? docMatch[1] : "Professional-Document";
-    $("writingTopic").value = ("MARYAMORA-" + docLabel + "-Document").replace(/[^a-z0-9-]/gi, "-");
-  }
+  const titleMatch = details.match(/\b(UPS|EOP|SOP|MOP|RAMS|CV|Resume|Report|Checklist|Letter|Email|Policy|Manual)\b/i);
+  $("writingTopic").value = titleMatch ? "MARYAMORA-" + titleMatch[1].toUpperCase() : "MARYAMORA-AI-Document";
   $("prompt").value = instruction;
-  $("writingStatus").textContent = wantsStructuredDocument
-    ? ("Creating your " + (quality === "professional" ? "professional" : "normal") + " document...")
-    : "Improving your writing...";
+  $("writingStatus").textContent = "Generating your draft. It will appear below for review; no file will download automatically.";
+  const toolbar = $("officeExportToolbar");
+  if (toolbar) { toolbar.style.display = "none"; toolbar.replaceChildren(); }
   sendMessage();
 };
 // Per-account report branding: stored separately for each authenticated user.
@@ -1004,7 +893,7 @@ window.removeReportLogo = () => {
   renderReportBranding(branding);
   if ($("reportLogoStatus")) $("reportLogoStatus").textContent = "Logo removed. Reports will have no company logo.";
 };
-window.clearWritingForm = () => { $("writingDetails").value = ""; $("writingStatus").textContent = "Text cleared."; };
+window.clearWritingForm = () => { $("writingDetails").value = ""; $("writingStatus").textContent = "Text cleared."; $("writingDetails").focus(); };
 
 window.openLatestWritingInWord = () => {
   if (!lastAIAnswer.trim()) { alert("Generate a draft first."); return; }
@@ -1156,6 +1045,44 @@ window.sendMessage();
 
 };
 
+
+
+function escapePreviewHtml(value) {
+  return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function renderWritingPagePreview(text) {
+  const lines = String(text || "").replace(/\r/g, "").split("\n");
+  let html = "", inList = false, inTable = false;
+  const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
+  const closeTable = () => { if (inTable) { html += "</tbody></table>"; inTable = false; } };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line) { closeList(); closeTable(); continue; }
+    if (/^\|.*\|$/.test(line)) {
+      closeList();
+      const cells = line.split("|").slice(1, -1).map(x => x.trim());
+      if (cells.every(x => /^:?-{3,}:?$/.test(x))) continue;
+      if (!inTable) { html += '<table class="writing-preview-table"><tbody>'; inTable = true; }
+      const tag = html.includes("<tbody>") && !html.includes("</tr><tr>") ? "th" : "td";
+      html += "<tr>" + cells.map(x => "<" + tag + ">" + escapePreviewHtml(x) + "</" + tag + ">").join("") + "</tr>";
+      continue;
+    }
+    closeTable();
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) { closeList(); const level = Math.min(3, heading[1].length); html += "<h" + level + ">" + escapePreviewHtml(heading[2]) + "</h" + level + ">"; continue; }
+    if (/^[-*•]\s+/.test(line)) {
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += "<li>" + escapePreviewHtml(line.replace(/^[-*•]\s+/, "")) + "</li>";
+      continue;
+    }
+    closeList();
+    const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+    if (numbered) { html += "<p class=\\"writing-preview-step\\">" + escapePreviewHtml(line) + "</p>"; continue; }
+    html += "<p>" + escapePreviewHtml(line).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>") + "</p>";
+  }
+  closeList(); closeTable();
+  return html;
+}
 
 let activeChatController = null;
 
@@ -1315,74 +1242,87 @@ window.sendMessage = async()=>{
     }
 
     lastAIAnswer = answer;
-    if ($("writingStatus") && $("aiWritingPanel").style.display !== "none") $("writingStatus").textContent = "Draft generated. Review the response below, then open it in Word or download it.";
-
-    const listenButton = document.createElement("button");
-    listenButton.type = "button";
-    listenButton.className = "small-btn";
-    listenButton.textContent = "🔊 Listen";
-    listenButton.onclick = () => speakText(answer);
-
-    loadingMessage.appendChild(document.createElement("br"));
-    loadingMessage.appendChild(listenButton);
-
-    // Always attach export buttons directly to this AI message.
-    // This keeps them visible on mobile even if the separate toolbar is below
-    // the scrollable messages container or hidden by a layout rule.
-    const inlineExportBar = document.createElement("div");
-    inlineExportBar.className = "office-file-actions";
-    inlineExportBar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;width:100%;";
-    const inlineExportLabel = document.createElement("div");
-    inlineExportLabel.textContent = "📁 Create a file from this answer:";
-    inlineExportLabel.style.cssText = "width:100%;color:#c5a6ff;font-size:14px;font-weight:600;";
-    inlineExportBar.appendChild(inlineExportLabel);
-    if ($("toolTitle").textContent === "AI Writing") {
-      const openWordButton = document.createElement("button");
-      openWordButton.type = "button"; openWordButton.className = "small-btn";
-      openWordButton.textContent = "✍️ Open in Word Editor";
-      openWordButton.onclick = () => openLatestWritingInWord();
-      inlineExportBar.appendChild(openWordButton);
-    }
-    [
-      ["📝 Word", "word"],
-      ["📊 Excel", "excel"],
-      ["📄 PDF", "pdf"],
-      ["📽️ PowerPoint", "pptx"]
-    ].forEach(([label, format]) => {
-      const exportButton = document.createElement("button");
-      exportButton.type = "button";
-      exportButton.className = "small-btn";
-      exportButton.textContent = label;
-      exportButton.style.cssText = "display:inline-flex;min-height:42px;padding:10px 12px;margin:3px 4px 3px 0;";
-      exportButton.addEventListener("click", () => window.createOfficeFileFromAnswer(answer, format));
-      inlineExportBar.appendChild(exportButton);
-    });
-    loadingMessage.appendChild(inlineExportBar);
-
-    // Keep export controls outside the scrollable message list so they
-    // remain visible on mobile after the AI finishes responding.
+    const isWritingResponse = $("toolTitle").textContent === "AI Writing";
     const fileBar = $("officeExportToolbar");
-    if (fileBar) {
-      fileBar.replaceChildren();
-      fileBar.style.display = "flex";
-      const fileLabel = document.createElement("strong");
-      fileLabel.textContent = "Create a file from the latest AI answer:";
-      fileLabel.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:14px";
-      fileBar.appendChild(fileLabel);
-      [
-        ["📝 Download Word", "word"],
-        ["📊 Download Excel", "excel"],
-        ["📄 Save as PDF", "pdf"],
-        ["📽️ Download PowerPoint", "pptx"]
-      ].forEach(([label, format]) => {
+    if (isWritingResponse) {
+      loadingMessage.innerHTML = "";
+      const page = document.createElement("article");
+      page.className = "writing-document-page";
+      page.innerHTML = '<div class="writing-page-brand">MARYAMORA AI · DOCUMENT PREVIEW</div><div class="writing-page-content">' + renderWritingPagePreview(answer) + '</div><div class="writing-page-footer">DRAFT PREVIEW · Review all details before use</div>';
+      loadingMessage.appendChild(page);
+
+      const reviewPanel = document.createElement("div");
+      reviewPanel.className = "writing-review-panel";
+      reviewPanel.innerHTML = '<strong>Review your document</strong><p>Read the page above. If anything is missing or incorrect, type your changes below and ask AI to revise the complete document.</p>';
+      const correction = document.createElement("textarea");
+      correction.rows = 3;
+      correction.placeholder = "Type the correction you want...";
+      correction.className = "writing-correction-input";
+      const revise = document.createElement("button");
+      revise.type = "button"; revise.className = "small-btn"; revise.textContent = "✏️ Correct / Revise Document";
+      revise.onclick = () => {
+        const change = correction.value.trim();
+        if (!change) { correction.focus(); return; }
+        $("prompt").value = "Revise the complete document draft you just produced. Apply these corrections, preserve all correct information, and show the full revised document for review. Do not create or download a file yet.\n\nCorrections requested:\n" + change;
+        if (fileBar) { fileBar.style.display = "none"; fileBar.replaceChildren(); }
+        $("writingStatus").textContent = "Updating the draft. Review the new page before downloading.";
+        sendMessage();
+      };
+      const approve = document.createElement("button");
+      approve.type = "button"; approve.className = "small-btn"; approve.textContent = "✓ Document Checked – Show Download";
+      approve.onclick = () => {
+        if (!fileBar) return;
+        fileBar.replaceChildren();
+        fileBar.style.display = "flex";
+        const label = document.createElement("strong");
+        label.textContent = "Your document is ready. Choose a format to download:";
+        label.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:14px";
+        fileBar.appendChild(label);
+        [["📝 Download Word", "word"], ["📄 Download PDF", "pdf"]].forEach(([name, format]) => {
+          const button = document.createElement("button");
+          button.type = "button"; button.className = "small-btn"; button.textContent = name;
+          button.onclick = () => createOfficeFileFromAnswer(answer, format);
+          fileBar.appendChild(button);
+        });
+        fileBar.scrollIntoView({behavior:"smooth",block:"nearest"});
+      };
+      reviewPanel.append(correction, revise, approve);
+      loadingMessage.appendChild(reviewPanel);
+      if (fileBar) { fileBar.style.display = "none"; fileBar.replaceChildren(); }
+      $("writingStatus").textContent = "Draft ready. Review the page, request corrections if needed, then approve before downloading.";
+    } else {
+      const listenButton = document.createElement("button");
+      listenButton.type = "button"; listenButton.className = "small-btn";
+      listenButton.textContent = "🔊 Listen"; listenButton.onclick = () => speakText(answer);
+      loadingMessage.appendChild(document.createElement("br"));
+      loadingMessage.appendChild(listenButton);
+
+      const inlineExportBar = document.createElement("div");
+      inlineExportBar.className = "office-file-actions";
+      inlineExportBar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;width:100%;";
+      const inlineExportLabel = document.createElement("div");
+      inlineExportLabel.textContent = "📁 Create a file from this answer:";
+      inlineExportLabel.style.cssText = "width:100%;color:#c5a6ff;font-size:14px;font-weight:600;";
+      inlineExportBar.appendChild(inlineExportLabel);
+      [["📝 Word", "word"], ["📊 Excel", "excel"], ["📄 PDF", "pdf"], ["📽️ PowerPoint", "pptx"]].forEach(([label, format]) => {
         const button = document.createElement("button");
-        button.type = "button";
-        button.className = "small-btn";
-        button.textContent = label;
-        button.style.cssText = "min-height:42px;padding:10px 12px";
+        button.type = "button"; button.className = "small-btn"; button.textContent = label;
         button.onclick = () => createOfficeFileFromAnswer(answer, format);
-        fileBar.appendChild(button);
+        inlineExportBar.appendChild(button);
       });
+      loadingMessage.appendChild(inlineExportBar);
+      if (fileBar) {
+        fileBar.replaceChildren(); fileBar.style.display = "flex";
+        const label = document.createElement("strong");
+        label.textContent = "Create a file from the latest AI answer:";
+        fileBar.appendChild(label);
+        [["📝 Download Word", "word"], ["📊 Download Excel", "excel"], ["📄 Save as PDF", "pdf"], ["📽️ Download PowerPoint", "pptx"]].forEach(([name, format]) => {
+          const button = document.createElement("button");
+          button.type = "button"; button.className = "small-btn"; button.textContent = name;
+          button.onclick = () => createOfficeFileFromAnswer(answer, format);
+          fileBar.appendChild(button);
+        });
+      }
     }
 
     if(voiceReplyEnabled) speakText(answer);
