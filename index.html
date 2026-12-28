@@ -89,13 +89,13 @@ td input{border:0;margin:0;min-width:80px}
 #aiWritingPanel label{display:block;color:#c5a6ff;font-size:13px;margin-top:8px}
 #aiWritingPanel textarea{width:100%;box-sizing:border-box;min-height:170px;margin-top:6px}
 .writing-document-page{background:#fff;color:#202938;max-width:820px;width:100%;box-sizing:border-box;margin:12px auto;padding:28px 24px;min-height:680px;border-radius:3px;box-shadow:0 3px 16px rgba(0,0,0,.25);font-family:Arial,Helvetica,sans-serif;line-height:1.55;overflow-wrap:anywhere}
-.writing-page-brand{font-size:10px;letter-spacing:1.2px;color:#64748b;border-bottom:2px solid #26345a;padding-bottom:10px;margin-bottom:22px;font-weight:700}
-.writing-page-content h1,.writing-page-content h2,.writing-page-content h3{color:#26345a;line-height:1.25;margin:20px 0 9px}
-.writing-page-content h1{font-size:23px}.writing-page-content h2{font-size:18px;border-bottom:1px solid #d7deea;padding-bottom:5px}.writing-page-content h3{font-size:15px}
+.writing-page-brand{font-size:10px;letter-spacing:1.2px;color:var(--doc-primary,#64748b);border-bottom:2px solid var(--doc-primary,#26345a);padding-bottom:10px;margin-bottom:22px;font-weight:700}
+.writing-page-content h1,.writing-page-content h2,.writing-page-content h3{color:var(--doc-primary,#26345a);line-height:1.25;margin:20px 0 9px}
+.writing-page-content h1{font-size:23px}.writing-page-content h2{font-size:18px;border-bottom:1px solid var(--doc-accent,#d7deea);padding-bottom:5px}.writing-page-content h3{font-size:15px}
 .writing-page-content p,.writing-page-content li{font-size:13px;color:#26313d;margin:7px 0}
 .writing-page-content ul{padding-left:22px}
 .writing-table-scroll{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;margin:12px 0;-webkit-overflow-scrolling:touch}.writing-preview-table{width:100%;min-width:0;max-width:100%;table-layout:auto;border-collapse:collapse;margin:0;font-size:11px;display:table}.writing-preview-table.wide{min-width:560px;max-width:none;table-layout:fixed}.writing-preview-table th,.writing-preview-table td{overflow-wrap:anywhere;word-break:break-word}
-.writing-preview-table th{background:#26345a;color:#fff;text-align:left}
+.writing-preview-table th{background:var(--doc-primary,#26345a);color:#fff;text-align:left}
 .writing-preview-table td,.writing-preview-table th{border:1px solid #b7c0cc;padding:6px;vertical-align:top}
 .writing-page-footer{border-top:1px solid #cbd5e1;margin-top:28px;padding-top:8px;font-size:10px;color:#64748b;text-align:center}
 .writing-review-panel{display:flex;flex-direction:column;gap:9px;margin-top:14px;padding:12px;border:1px solid #51436f;border-radius:12px;background:#171729;width:100%;box-sizing:border-box}
@@ -858,13 +858,30 @@ window.generateWritingDraft = () => {
   }
 
   const lower = details.toLowerCase();
-  const isSafetyDocument = /\b(mop|sop|eop|rams|risk assessment|method statement|method of procedure|standard operating procedure|emergency operating procedure)\b/i.test(details);
+  const selectedOptions = getSafetyDocumentOptions();
+  const formatNames = {
+    auto: "Auto Detect from the request",
+    MOP: "MOP – Method of Procedure",
+    SOP: "SOP – Standard Operating Procedure",
+    EOP: "EOP – Emergency Operating Procedure",
+    RAMS: "RAMS – Risk Assessment & Method Statement"
+  };
+  const themeNames = {
+    navy: "Navy Blue", teal: "Teal", green: "Green",
+    burgundy: "Burgundy", orange: "Orange", slate: "Slate Grey"
+  };
+  const selectedFormatLabel = formatNames[selectedOptions.type] || formatNames.auto;
+  const selectedThemeLabel = themeNames[selectedOptions.theme] || themeNames.navy;
+  const isSafetyDocument = selectedOptions.type !== "auto" || /\b(mop|sop|eop|rams|risk assessment|method statement|method of procedure|standard operating procedure|emergency operating procedure)\b/i.test(details);
   const isDocumentRequest = /\b(create|make|prepare|draft|generate|write|build|document|report|procedure|checklist|cv|resume|letter|email|notice|memo|minutes|permit|quotation|proposal|invoice|policy|manual|schedule|roster|register|form)\b/i.test(lower) ||
     /banao|bana do|tayyar|taiyar|likh do|document bana/i.test(lower);
 
   const instruction = [
     "You are MARYAMORA AI's professional writing and document assistant.",
-    "Use ONLY the user's typed request below. Automatically understand the intended document type, subject, format, and language. Do not ask the user to select dropdown options.",
+    "Use the user's typed request together with the selected document settings below. The selected settings are mandatory and override auto-detection where a specific option is selected.",
+    "SELECTED DOCUMENT FORMAT: " + selectedFormatLabel + ". If Auto Detect is selected, infer the most suitable format from the request. If MOP, SOP, EOP or RAMS is selected, create that exact document type and use its correct structure.",
+    "SELECTED APPROVAL WORKFLOW: " + selectedOptions.eyes + "-Eyes. Include a clear approval/review table: 4-Eyes = Prepared By + Independent Checker; 5-Eyes = Prepared By + Independent Checker + Independent Reviewer. Include a separate Site Authorized Approver field where relevant. Leave names, signatures and dates blank; never imply that approval has already occurred.",
+    "SELECTED DOCUMENT COLOUR THEME: " + selectedThemeLabel + ". Use this as the visual design theme for headings, section bars and table headers in the preview and Word export. Do not mention colour instructions as document body text.",
     isDocumentRequest
       ? "Create the complete requested document now. Present it as a clean, page-ready document with a clear title, sensible section headings, readable paragraphs, useful tables and lists where appropriate."
       : "Improve, rewrite, expand or correct the user's text according to the request while preserving its original meaning.",
@@ -881,7 +898,8 @@ window.generateWritingDraft = () => {
   ].join("\n\n");
 
   const titleMatch = details.match(/\b(UPS|EOP|SOP|MOP|RAMS|CV|Resume|Report|Checklist|Letter|Email|Policy|Manual)\b/i);
-  $("writingTopic").value = titleMatch ? "MARYAMORA-" + titleMatch[1].toUpperCase() : "MARYAMORA-AI-Document";
+  const topicType = selectedOptions.type !== "auto" ? selectedOptions.type : (titleMatch ? titleMatch[1].toUpperCase() : "AI-Document");
+  $("writingTopic").value = "MARYAMORA-" + topicType;
   $("prompt").value = instruction;
   $("writingStatus").textContent = "Generating your draft. It will appear below for review; no file will download automatically.";
   const toolbar = $("officeExportToolbar");
@@ -1381,6 +1399,11 @@ window.sendMessage = async()=>{
       loadingMessage.innerHTML = "";
       const page = document.createElement("article");
       page.className = "writing-document-page";
+      const previewOptions = getSafetyDocumentOptions();
+      const previewPalette = getSafetyDocumentPalette(previewOptions.theme);
+      page.style.setProperty("--doc-primary", "#" + previewPalette.primary);
+      page.style.setProperty("--doc-accent", "#" + previewPalette.accent);
+      page.style.setProperty("--doc-text", "#" + previewPalette.text);
       page.innerHTML = '<div class="writing-page-brand">MARYAMORA AI · DOCUMENT PREVIEW</div><div class="writing-page-content">' + renderWritingPagePreview(answer) + '</div><div class="writing-page-footer">DRAFT PREVIEW · Review all details before use</div>';
       loadingMessage.appendChild(page);
 
