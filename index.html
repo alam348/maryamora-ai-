@@ -2918,12 +2918,44 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
             .replace(/^\s*[-*•]\s+/, "")
             .trim();
           if (headingMatch) {
-            const level = headingMatch[1].length <= 2 ? d.HeadingLevel.HEADING_1 : d.HeadingLevel.HEADING_2;
-            children.push(new d.Paragraph({ text, heading: level, spacing: { before: 180, after: 80 } }));
+            // Shaded section bars: a one-cell bordered Word table is reliable
+            // in Microsoft Word mobile and desktop.
+            children.push(new d.Paragraph({ text: "", spacing: { before: 70, after: 20 } }));
+            children.push(makeTable([[text.toUpperCase()]]));
           } else if (/^[-*•]\s+/.test(line)) {
-            children.push(new d.Paragraph({ text: text.replace(/^[-*•]\s+/, ""), bullet: { indent: 360 }, spacing: { after: 60 } }));
+            let paragraphText = text.replace(/^[-*•]\s+/, "");
+            const safetyRules = [
+              [/\b(?:warning|caution|hazard|danger|risk)\b/i, "⚠"],
+              [/\b(?:electrical|electric shock|arc.?flash|high voltage)\b/i, "⚡"],
+              [/\b(?:lockout|tagout|LOTO|isolation)\b/i, "🔒"],
+              [/\b(?:PPE|personal protective equipment|helmet|hard hat|safety shoes|gloves|goggles)\b/i, "🦺"],
+              [/\b(?:stop work|do not proceed)\b/i, "🛑"],
+              [/\b(?:fire|fire alarm|extinguisher)\b/i, "🔥"]
+            ];
+            for (const [pattern, symbol] of safetyRules) {
+              if (pattern.test(paragraphText) && !/^[⚠⚡🔒🦺🛑🔥]/u.test(paragraphText)) {
+                paragraphText = symbol + " " + paragraphText;
+                break;
+              }
+            }
+            children.push(new d.Paragraph({ text: paragraphText, spacing: { after: 70 } }));
           } else {
-            children.push(new d.Paragraph({ text, spacing: { after: 80 } }));
+            let paragraphText = text;
+            const safetyRules = [
+              [/\b(?:warning|caution|hazard|danger|risk)\b/i, "⚠"],
+              [/\b(?:electrical|electric shock|arc.?flash|high voltage)\b/i, "⚡"],
+              [/\b(?:lockout|tagout|LOTO|isolation)\b/i, "🔒"],
+              [/\b(?:PPE|personal protective equipment|helmet|hard hat|safety shoes|gloves|goggles)\b/i, "🦺"],
+              [/\b(?:stop work|do not proceed)\b/i, "🛑"],
+              [/\b(?:fire|fire alarm|extinguisher)\b/i, "🔥"]
+            ];
+            for (const [pattern, symbol] of safetyRules) {
+              if (pattern.test(paragraphText) && !/^[⚠⚡🔒🦺🛑🔥]/u.test(paragraphText)) {
+                paragraphText = symbol + " " + paragraphText;
+                break;
+              }
+            }
+            children.push(new d.Paragraph({ text: paragraphText, spacing: { after: 80 } }));
           }
         });
         paragraphBuffer = [];
