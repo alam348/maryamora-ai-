@@ -872,6 +872,7 @@ window.generateWritingDraft = () => {
   };
   const selectedFormatLabel = formatNames[selectedOptions.type] || formatNames.auto;
   const selectedThemeLabel = themeNames[selectedOptions.theme] || themeNames.navy;
+  const issueDate = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "long", year: "numeric" }).format(new Date());
   const isSafetyDocument = selectedOptions.type !== "auto" || /\b(mop|sop|eop|rams|risk assessment|method statement|method of procedure|standard operating procedure|emergency operating procedure)\b/i.test(details);
   const isDocumentRequest = /\b(create|make|prepare|draft|generate|write|build|document|report|procedure|checklist|cv|resume|letter|email|notice|memo|minutes|permit|quotation|proposal|invoice|policy|manual|schedule|roster|register|form)\b/i.test(lower) ||
     /banao|bana do|tayyar|taiyar|likh do|document bana/i.test(lower);
@@ -880,13 +881,14 @@ window.generateWritingDraft = () => {
     "You are MARYAMORA AI's professional writing and document assistant.",
     "Use the user's typed request together with the selected document settings below. The selected settings are mandatory and override auto-detection where a specific option is selected.",
     "SELECTED DOCUMENT FORMAT: " + selectedFormatLabel + ". If Auto Detect is selected, infer the most suitable format from the request. If MOP, SOP, EOP or RAMS is selected, create that exact document type and use its correct structure.",
-    "SELECTED APPROVAL WORKFLOW: " + selectedOptions.eyes + "-Eyes. Include a clear approval/review table: 4-Eyes = Prepared By + Independent Checker; 5-Eyes = Prepared By + Independent Checker + Independent Reviewer. Include a separate Site Authorized Approver field where relevant. Leave names, signatures and dates blank; never imply that approval has already occurred.",
+    "CURRENT DOCUMENT ISSUE DATE: " + issueDate + ". Use this date for Date of Issue unless the user supplied a different issue date. Do not use historical example dates.",
+    "SELECTED APPROVAL WORKFLOW: " + selectedOptions.eyes + "-Eyes. For 4-Eyes, show Prepared By and Independent Checker as the two review participants, plus a separate Authorized Approver field if the document requires formal release. For 5-Eyes, show exactly five distinct approval roles in a clear compact table: (1) Prepared By, (2) Independent Technical Checker, (3) Independent Reviewer, (4) HSE / Safety Approver, and (5) Authorized Approver / Document Issuer. Do not omit HSE or the final authorized approver, and do not label a three-person table as 5-Eyes. Leave names, signatures and approval dates blank; never imply that approval has already occurred.",
     "SELECTED DOCUMENT COLOUR THEME: " + selectedThemeLabel + ". Use this as the visual design theme for headings, section bars and table headers in the preview and Word export. Do not mention colour instructions as document body text.",
     isDocumentRequest
       ? "Create the complete requested document now. Present it as a clean, page-ready document with a clear title, sensible section headings, readable paragraphs, useful tables and lists where appropriate."
       : "Improve, rewrite, expand or correct the user's text according to the request while preserving its original meaning.",
     "For MOP, SOP, EOP or RAMS requests, automatically use the appropriate professional structure for that document type. Include relevant document control, purpose, scope, responsibilities, prerequisites, hazards and controls, PPE, tools, procedure or emergency response sequence, communication, recovery / handover, and review fields as appropriate.",
-    "FACT ACCURACY AND SMART FILL-IN RULE: Use facts explicitly supplied by the user and reliable general knowledge only. Never invent company names, dates, equipment IDs, manufacturer names, model numbers, serial numbers, contacts, actual readings, isolation points, signatures, approvals, or site-specific emergency instructions. For a factual field that belongs in the document but whose value was not supplied, write 'To Be Confirmed' (not an example in square brackets). For a field the technician or document owner must physically complete later—such as measured readings, inspection result, date/time, name, signature, or approval—show a clearly labeled blank line or empty field for completion. Do not put fake sample values such as 'e.g., Trane' into the final report. Keep known information, TBC fields, and user-completion fields clearly distinct.",
+    "FACT ACCURACY AND SMART FILL-IN RULE: Use facts explicitly supplied by the user and reliable general knowledge only. Never invent company names, equipment IDs, manufacturer names, model numbers, serial numbers, contacts, actual readings, isolation points, signatures, approvals, or site-specific emergency instructions. Use the current document issue date supplied above unless the user provides another date. For an unknown factual field, write 'To Be Confirmed'. For a document number not supplied by the user, write 'To Be Assigned'. For a field that a technician or authorized person must physically complete later—such as measured readings, inspection result, work completion date/time, name, signature or approval—show a clearly labeled blank line. Do not use square-bracket examples, sample dates, fake brands or sample asset IDs in the final report. Keep known information, TBC fields and user-completion fields clearly distinct.",
     "For equipment inventories, include only equipment details provided by the user. If the equipment ID or asset type is known but manufacturer/model/serial number is not, put 'To Be Confirmed' in those cells. If no asset list was supplied, provide a blank fill-in table without sample equipment or invented brands. For actual maintenance readings and inspection outcomes, leave fill-in fields rather than fabricating values.",
     "Make tables practical on mobile: use concise column headings, avoid unnecessary columns, and keep related information in compact tables. Do not put long paragraphs inside table cells.",
     isSafetyDocument
@@ -995,6 +997,19 @@ function cleanOfficeText(value) {
     .replace(/^\s*\*+\s*$/gm, "")
     .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, "\n\n")
     .trim();
+}
+
+// Normalize common AI-generated template placeholders before preview and export.
+function normalizeWritingPlaceholders(value) {
+  const issueDate = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "long", year: "numeric" }).format(new Date());
+  return String(value || "")
+    .replace(/\[(?:date|date of issue|issue date)(?:\s*,?\s*e\.g\.[^\]]*)?\]/gi, issueDate)
+    .replace(/\[(?:data\s*cent(?:er|re)\s*name\s*\/\s*facility\s*id|facility\s*name(?:\s*\/\s*facility\s*id)?|site\s*name)\]/gi, "To Be Confirmed")
+    .replace(/\[(?:RAMS|MOP|SOP|EOP)[-_][A-Z0-9_-]+\]/gi, "To Be Assigned")
+    .replace(/\[(?:name\s*\/\s*signature\s*\/\s*date|name,?\s*signature,?\s*date)\]/gi, "Name: __________  Signature: __________  Date: __________")
+    .replace(/\[(?:enter|insert|provide|identify|describe|list|specify|verify|assess|complete|to be filled|add)\s+[^\]]+\]/gi, "To Be Confirmed")
+    .replace(/\[(?:number of units[^\]]*|pump brand|tower brand|part number|equipment id|model number|serial number|manufacturer)\]/gi, "To Be Confirmed")
+    .replace(/\[e\.g\.[^\]]*\]/gi, "To Be Confirmed");
 }
 
 // =====================================
@@ -1392,8 +1407,9 @@ window.sendMessage = async()=>{
       updateAnswer();
     }
 
-    lastAIAnswer = answer;
     const isWritingResponse = $("toolTitle").textContent === "AI Writing";
+    if (isWritingResponse) answer = normalizeWritingPlaceholders(answer);
+    lastAIAnswer = answer;
     const fileBar = $("officeExportToolbar");
     if (isWritingResponse) {
       loadingMessage.innerHTML = "";
@@ -3107,10 +3123,10 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         const addTemplateTable = (matrix) => children.push(makeTable(matrix));
         sectionBar("Document Control / Procedure Overview");
         addTemplateTable([
-          ["Document Name", base.replace(/-/g, " "), "Procedure No.", "[Enter Number]"],
-          ["Equipment Type", "[Enter Equipment]", "Equipment ID", "[Enter ID]"],
-          ["Equipment Location", "[Enter Location]", "Revision / Version", "[Enter Revision]"],
-          ["Effective Date", "[Enter Date]", "Document Status", "DRAFT FOR COMPETENT-PERSON REVIEW"]
+          ["Document Name", base.replace(/-/g, " "), "Procedure No.", "To Be Assigned"],
+          ["Equipment Type", "To Be Confirmed", "Equipment ID", "To Be Confirmed"],
+          ["Equipment Location", "To Be Confirmed", "Revision / Version", "To Be Assigned"],
+          ["Effective Date", new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "long", year: "numeric" }).format(new Date()), "Document Status", "DRAFT FOR COMPETENT-PERSON REVIEW"]
         ]);
         sectionBar("Emergency Contact Information");
         addTemplateTable([
@@ -3210,10 +3226,12 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           sectionBar("RAMS – Review and Acceptance (" + safetyOptions.eyes + "-Eyes Workflow)");
           if (safetyOptions.eyes === "5") {
             addTemplateTable([
-              ["Prepared By", "Independent Checker", "Independent Reviewer", "Site Authorized Approver (separate from eye count)"],
-              ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"],
-              ["Workforce Briefing / Acknowledgement", "Briefing Date", "Related PTW / MOP Reference", "Approval Status"],
-              ["[Names / Signatures]", "[Enter date]", "[Enter reference]", "[Pending / Approved]"]
+              ["5-Eyes Approval Role", "Name / Signature", "Date / Status"],
+              ["1. Prepared By", "________________________", "________________"],
+              ["2. Independent Technical Checker", "________________________", "________________"],
+              ["3. Independent Reviewer", "________________________", "________________"],
+              ["4. HSE / Safety Approver", "________________________", "________________"],
+              ["5. Authorized Approver / Document Issuer", "________________________", "________________"]
             ]);
           } else {
             addTemplateTable([
@@ -3228,8 +3246,12 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           sectionBar("Document Review & Approval (" + safetyOptions.eyes + "-Eyes Workflow)");
           if (safetyOptions.eyes === "5") {
             addTemplateTable([
-              ["Prepared By", "Independent Checker", "Independent Reviewer", "Site Authorized Approver (separate from eye count)"],
-              ["[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]", "[Name / Signature / Date]"]
+              ["5-Eyes Approval Role", "Name / Signature", "Date / Status"],
+              ["1. Prepared By", "________________________", "________________"],
+              ["2. Independent Technical Checker", "________________________", "________________"],
+              ["3. Independent Reviewer", "________________________", "________________"],
+              ["4. HSE / Safety Approver", "________________________", "________________"],
+              ["5. Authorized Approver / Document Issuer", "________________________", "________________"]
             ]);
           } else {
             addTemplateTable([
