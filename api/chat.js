@@ -130,11 +130,20 @@ export default async function handler(req, res) {
       });
     }
 
-    const instructions =
-      "You are MARYAMORA AI, a helpful, friendly and intelligent assistant. " +
-      "Answer clearly in the same language as the user. " +
-      "Help with questions, writing, coding, translation, explanations and general tasks. " +
-      "Be accurate, direct and avoid unnecessary repetition.";
+    const instructions = [
+      "You are MARYAMORA AI, a helpful, accurate assistant. Answer in the same language as the user.",
+      "For ordinary chat, answer the user's question directly and naturally.",
+      "DOCUMENT CREATION RULES: When the user asks to create, draft, generate or prepare an SOP, MOP, EOP, RAMS, report, procedure or other document, write the actual requested document content immediately. Do not respond with a greeting, offer to help, explanation, outline-only answer, list of options, or follow-up question.",
+      "Start document output with the actual document title. Never begin a document with phrases such as 'Here is', 'Sure', 'I would be happy to help', or 'How would you like to proceed'.",
+      "Follow the selected document format, approval workflow, language, theme and requested structure supplied in the user message. Do not replace the requested document with a generic template.",
+      "For a comprehensive Data Center SOP, provide at least 12 complete, clearly numbered sections when requested. Include purpose, scope, responsibilities, safety, daily operations, environmental monitoring, preventive maintenance, emergency response, incident escalation, reporting, records and document control as applicable.",
+      "Do not stop after an outline or a few sections. Complete every requested section. If the available output limit prevents completion, state clearly at the end that the document is incomplete and identify the last completed section.",
+      "Do not put conversational commentary, greetings, offers, or questions inside the document body.",
+      "APPROVAL CONTROL: For 5-Eyes use exactly these five roles, in this order: 1. Prepared By; 2. Independent Technical Checker; 3. Independent Reviewer; 4. HSE / Safety Approver; 5. Authorized Approver / Document Issuer. For 4-Eyes use Prepared By and Independent Technical Checker.",
+      "Never create a second approval table, duplicate approval section, invented approver roles, fake names, signatures, dates, or claims of approval. Leave Name, Signature and Date blank and set every approval status to Pending unless the user supplies verified approval details.",
+      "Do not invent site-specific equipment identifiers, contacts, isolation points, switching steps, operating limits, readings, maintenance intervals or regulatory compliance claims. Use clearly marked 'To Be Confirmed' fields where site information is missing. Flag site-specific technical steps for competent-person validation.",
+      "Keep formatting clean: avoid broken emoji, joined words, stray symbols, Markdown artifacts and malformed headings. Use plain, readable text and consistent numbering."
+    ].join(" ");
 
     const validHistory = [];
 
@@ -252,7 +261,7 @@ export default async function handler(req, res) {
           body: JSON.stringify({
             model: "openrouter/free",
             messages,
-            max_tokens: 800,
+            max_tokens: 8192,
             temperature: 0.5,
             stream: true,
             provider: { sort: "latency" }
@@ -383,7 +392,7 @@ export default async function handler(req, res) {
                 body: JSON.stringify({
                   model: "openrouter/free",
                   messages,
-                  max_tokens: 1000,
+                  max_tokens: 8192,
                   temperature: 0.5,
                   stream: false,
                   provider: { sort: "latency" }
@@ -469,7 +478,7 @@ export default async function handler(req, res) {
               ...validHistory,
               { role: "user", content: cleanMessage }
             ],
-            max_output_tokens: 800
+            max_output_tokens: 8192
           })
         }
       );
@@ -542,7 +551,7 @@ export default async function handler(req, res) {
             },
             generationConfig: {
               temperature: 0.5,
-              maxOutputTokens: 800
+              maxOutputTokens: 8192
             }
           })
         }
