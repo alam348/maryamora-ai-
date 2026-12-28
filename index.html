@@ -2880,6 +2880,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           if (/^[-*_]{3,}$/.test(clean)) return false;
           return true;
         });
+      const contentStartIndex = children.length;
       let paragraphBuffer = [];
       let tableBuffer = [];
       const flushParagraphs = () => {
@@ -2893,11 +2894,20 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
             .trim();
           if (headingMatch) {
             const level = headingMatch[1].length <= 2 ? d.HeadingLevel.HEADING_1 : d.HeadingLevel.HEADING_2;
-            children.push(new d.Paragraph({ text, heading: level, spacing: { before: 180, after: 80 } }));
+            children.push(new d.Paragraph({
+              children: [new d.TextRun({ text, bold: true, size: level === d.HeadingLevel.HEADING_1 ? 30 : 25, color: "26345A" })],
+              heading: level, spacing: { before: 220, after: 100 }
+            }));
           } else if (/^[-*•]\s+/.test(line)) {
-            children.push(new d.Paragraph({ text: text.replace(/^[-*•]\s+/, ""), bullet: { indent: 360 }, spacing: { after: 60 } }));
+            children.push(new d.Paragraph({
+              children: [new d.TextRun({ text: text.replace(/^[-*•]\s+/, "") })],
+              bullet: { indent: 360 }, spacing: { after: 70 }
+            }));
           } else {
-            children.push(new d.Paragraph({ text, spacing: { after: 80 } }));
+            children.push(new d.Paragraph({
+              children: [new d.TextRun({ text })],
+              spacing: { after: 100 }
+            }));
           }
         });
         paragraphBuffer = [];
@@ -2931,6 +2941,19 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       flushTable();
       flushParagraphs();
 
+      // Safety fallback: always place the actual AI answer into the DOCX body.
+      // This prevents a valid-looking but empty Word file if formatting parsing fails.
+      if (children.length <= contentStartIndex) {
+        const fallbackLines = cleanOfficeText(content).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+        fallbackLines.forEach(line => {
+          children.push(new d.Paragraph({
+            children: [new d.TextRun({ text: line.replace(/^#{1,6}\s*/, "").replace(/^[-*•]\s*/, "") })],
+            spacing: { after: 100 }
+          }));
+        });
+      }
+      if (!children.length) throw new Error("The AI answer could not be added to the Word document. Please try again.");
+
       const doc = new d.Document({
         creator: "MARYAMORA AI",
         title: base,
@@ -2941,6 +2964,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         }]
       });
       const blob = await d.Packer.toBlob(doc);
+      if (!blob || blob.size < 500) throw new Error("Word export produced an unexpectedly small file. Please retry the download.");
       officeDownloadBlob(blob, base + ".docx");
       return;
     }
