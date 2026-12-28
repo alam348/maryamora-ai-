@@ -2890,6 +2890,135 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       if (branding.tagline) children.push(new d.Paragraph({ children: [new d.TextRun({ text: branding.tagline, size: 18, color: "64748B" })], alignment: d.AlignmentType.CENTER, spacing: { after: 100 } }));
       children.push(new d.Paragraph({ children: [new d.TextRun({ text: base.replace(/-/g, " "), bold: true, size: 30, color: "26345A" })], alignment: d.AlignmentType.CENTER, spacing: { after: 260 } }));
 
+      // Apply the MOP/SOP safety form only to safety-document exports; keep other Word reports unchanged.
+      const isSafetyDocument = /\b(?:MOP|SOP|RAMS|PTW|EOP|method of procedure|standard operating procedure|risk assessment)\b/i.test(base + "\n" + content);
+      if (isSafetyDocument) {
+        // Reusable MOP/SOP front matter based on the user's supplied reference layout.
+        // Blank fields are intentional: never invent document control or contact details.
+        const sectionBar = (label) => {
+          children.push(new d.Paragraph({ text: "", spacing: { before: 100, after: 30 } }));
+          children.push(new d.Table({
+            width: { size: 9360, type: d.WidthType.DXA }, columnWidths: [9360], borders,
+            rows: [new d.TableRow({ children: [new d.TableCell({
+              children: [new d.Paragraph({ children: [new d.TextRun({ text: label.toUpperCase(), bold: true, color: "FFFFFF", size: 21 })], spacing: { before: 50, after: 50 } })],
+              shading: { fill: "26345A" }, verticalAlign: d.VerticalAlign.CENTER,
+              width: { size: 9360, type: d.WidthType.DXA }, margins: { top: 90, bottom: 90, left: 120, right: 120 }
+            })] })]
+          }));
+        };
+        const addTemplateTable = (matrix) => children.push(makeTable(matrix));
+        sectionBar("Document Control / Procedure Overview");
+        addTemplateTable([
+          ["Document Name", base.replace(/-/g, " "), "Procedure No.", "[Enter Number]"],
+          ["Equipment Type", "[Enter Equipment]", "Equipment ID", "[Enter ID]"],
+          ["Equipment Location", "[Enter Location]", "Revision / Version", "[Enter Revision]"],
+          ["Effective Date", "[Enter Date]", "Document Status", "DRAFT FOR COMPETENT-PERSON REVIEW"]
+        ]);
+        sectionBar("Emergency Contact Information");
+        addTemplateTable([
+          ["Company", "Escalation Details", "Designation", "Contact Details"],
+          ["[Enter Company]", "[Enter Escalation Route]", "[Enter Role]", "[Enter Phone / Email]"],
+          ["[Enter Company]", "[Enter Escalation Route]", "[Enter Role]", "[Enter Phone / Email]"]
+        ]);
+        sectionBar("Procedure Indicators / Legend");
+        addTemplateTable([
+          ["Indicator", "Meaning"],
+          ["↩ ROLLBACK", "Rollback here, if necessary"],
+          ["■ STOP / VERIFY", "Stop, validate / verify, and make a go / no-go decision"],
+          ["⇄ CHANGE OF STATE", "A change of equipment or system state"],
+          ["⚠ SAFETY ALERT", "Safety warning or hazard requiring attention"],
+          ["⚡ CRITICAL STEP", "Critical switching or operational step"],
+          ["ℹ IMPORTANT NOTE", "Important information or instruction"]
+        ]);
+        sectionBar("Isolations Required");
+        addTemplateTable([
+          ["Equipment / Source", "Isolation Point", "LOTO Reference", "Verified By / Time"],
+          ["[Identify source]", "[Identify point]", "[Enter reference]", "[Complete before work]"]
+        ]);
+        sectionBar("Safety Procedure");
+        addTemplateTable([
+          ["Safety Requirements – verify and complete before work"],
+          ["⚠ Ensure the required Permit to Work (PTW) is approved and in place before starting."],
+          ["🔒 Apply Lockout / Tagout (LOTO) to the relevant manipulated breakers / energy sources, following the site's approved isolation procedure."],
+          ["🦺 Wear the task-appropriate PPE identified in the approved risk assessment and site rules."],
+          ["✓ Confirm safe access and exit; do not proceed if fire, smoke, an unsafe condition, or an uncontrolled hazard is present."],
+          ["☎ In an emergency, stop work when safe to do so and alert onsite security / the designated emergency response team."],
+          ["IMPORTANT: These are template prompts. The competent person must verify site-specific hazards, isolation points, emergency contacts and controls before approval or use."]
+        ]);
+        sectionBar("Tools Required");
+        addTemplateTable([["No.", "Tool Description", "Quantity", "Inspection / Calibration Status"], ["1", "[Enter tool]", "[Qty]", "[Verify before use]"], ["2", "[Enter tool]", "[Qty]", "[Verify before use]"]]);
+        sectionBar("Spare Parts Required");
+        addTemplateTable([["No.", "Part Description", "Part Number", "Quantity"], ["1", "[Enter part]", "[Enter number]", "[Qty]"], ["2", "[Enter part]", "[Enter number]", "[Qty]"]]);
+        sectionBar("Personal Protective Equipment (PPE)");
+        addTemplateTable([
+          ["PPE Item", "Required / Applicable", "PPE Item", "Required / Applicable"],
+          ["⛑ Hard Hat", "☐", "🥾 Safety Shoes", "☐"],
+          ["🔇 Ear Plugs", "☐", "🦺 Hi-Vis Vest", "☐"],
+          ["🥽 Safety Goggles", "☐", "🧤 Gloves", "☐"],
+          ["Other PPE", "☐", "Identify Other PPE", "[Specify]"]
+        ]);
+        // Add document-type-specific operational sections without inventing site data.
+        const documentTypeText = (base + "\n" + content).toUpperCase();
+        const isEOP = /\bEOP\b|EMERGENCY OPERATING PROCEDURE/.test(documentTypeText);
+        const isRAMS = /\bRAMS\b|RISK ASSESSMENT|METHOD STATEMENT/.test(documentTypeText);
+        if (isEOP) {
+          sectionBar("EOP – Emergency Scenario and Activation Criteria");
+          addTemplateTable([
+            ["Scenario / Event", "Trigger / Alarm / Condition", "Affected System / Area", "EOP Reference"],
+            ["[Enter emergency scenario]", "[Enter verified trigger]", "[Enter system / area]", "[Enter reference]"]
+          ]);
+          sectionBar("EOP – Immediate Actions and Response Sequence");
+          addTemplateTable([
+            ["Step", "Action / Instruction", "Responsible Role", "Communication / Notification", "Verification"],
+            ["1", "[State the first approved action]", "[Role]", "[Who to notify / method]", "[How to verify]"],
+            ["2", "[State the next approved action]", "[Role]", "[Who to notify / method]", "[How to verify]"],
+            ["3", "[Continue using the site-approved sequence]", "[Role]", "[Who to notify / method]", "[How to verify]"]
+          ]);
+          sectionBar("EOP – Escalation, Decision Points and Recovery");
+          addTemplateTable([
+            ["Decision / Condition", "Required Response", "Escalation Contact / Role", "Go / No-Go Criteria"],
+            ["[Enter verified condition]", "[Enter approved response]", "[Enter role / contact]", "[Enter acceptance criteria]"],
+            ["[Recovery / restoration condition]", "[Approved recovery steps]", "[Enter role / contact]", "[Authorization required]"]
+          ]);
+          sectionBar("EOP – Stand-down, Handover and Records");
+          addTemplateTable([
+            ["System Status / Safe State", "Handover To", "Event Log / Evidence", "Authorization to Stand Down"],
+            ["[Verify against site procedure]", "[Name / role]", "[Log / report reference]", "[Authorized person]"]
+          ]);
+        }
+        if (isRAMS) {
+          sectionBar("RAMS – Work Scope and Method Statement");
+          addTemplateTable([
+            ["Work Activity", "Exact Work Location", "Work Team / Supervisor", "Permit / Related Procedure"],
+            ["[Describe the task]", "[Enter site / area]", "[Enter roles]", "[Enter PTW / MOP / SOP reference]"]
+          ]);
+          sectionBar("RAMS – Task Sequence, Hazards and Risk Controls");
+          addTemplateTable([
+            ["Step", "Work Sequence", "Hazard / Potential Consequence", "Initial Risk (L×S)", "Control Measures", "Residual Risk (L×S)", "Responsible Person"],
+            ["1", "[Describe task step]", "[Identify task-specific hazard and consequence]", "[Assess]", "[List verified controls]", "[Reassess]", "[Role]"],
+            ["2", "[Describe task step]", "[Identify task-specific hazard and consequence]", "[Assess]", "[List verified controls]", "[Reassess]", "[Role]"],
+            ["3", "[Describe task step]", "[Identify task-specific hazard and consequence]", "[Assess]", "[List verified controls]", "[Reassess]", "[Role]"]
+          ]);
+          sectionBar("RAMS – Risk Rating Guide (Complete to Site Matrix)");
+          addTemplateTable([
+            ["Likelihood (L)", "Severity (S)", "Risk Score", "Risk Band / Acceptance", "Site Matrix Reference"],
+            ["[1–5 per site matrix]", "[1–5 per site matrix]", "L × S", "[Low / Medium / High per site matrix]", "[Enter approved matrix revision]"]
+          ]);
+          sectionBar("RAMS – Competence, Briefing and Emergency Arrangements");
+          addTemplateTable([
+            ["Required Competence / Training", "Pre-Task Briefing / Toolbox Talk", "Emergency Arrangement", "Stop-Work / Escalation Role"],
+            ["[List task-specific competence]", "[Record briefing and attendees]", "[Enter site-approved arrangements]", "[Enter role / contact]"]
+          ]);
+          sectionBar("RAMS – Review and Acceptance");
+          addTemplateTable([
+            ["Prepared By", "Reviewed By", "Approved By", "Workforce Briefed / Acknowledged"],
+            ["[Name / Date]", "[Competent reviewer / Date]", "[Authorized approver / Date]", "[Names / signatures / date]"]
+          ]);
+        }
+        children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Prepared by: ____________________     Reviewed by: ____________________     Approved by: ____________________", size: 18, color: "202938" })], spacing: { before: 160, after: 80 } }));
+        children.push(new d.Paragraph({ children: [new d.TextRun({ text: "Page numbering and final document control to be completed during competent-person review.", italics: true, size: 16, color: "64748B" })], alignment: d.AlignmentType.CENTER, spacing: { after: 180 } }));
+  
+      }
       // Remove AI preambles and repeated report headings; never retain invented sample identities.
       const lines = content.split(/\r?\n/)
         .map(raw => raw
