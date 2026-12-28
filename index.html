@@ -192,7 +192,7 @@ td input{border:0;margin:0;min-width:80px}
 <label for="writingTone">Choose writing style</label>
 <select id="writingTone"><option>Professional</option><option>Social</option><option>Casual</option><option>Polite</option><option>Emoji</option><option>Normal</option></select>
 <label for="writingMode">What would you like AI to do?</label>
-<select id="writingMode"><option value="rewrite">Rewrite</option><option value="grammar">Improve Grammar</option><option value="expand">Expand Text</option></select>
+<select id="writingMode"><option value="create" selected>Create a Document</option><option value="rewrite">Rewrite</option><option value="grammar">Improve Grammar</option><option value="expand">Expand Text</option></select>
 <label for="writingLanguage">Output language</label>
 <select id="writingLanguage"><option>English</option><option>Hindi</option><option>Urdu</option><option>Arabic</option><option>Bengali</option><option>Tamil</option><option>Kannada</option><option>Malayalam</option><option>Odia</option><option>Gujarati</option><option>Punjabi</option></select>
 <label for="writingDetails">Your text / message</label>
@@ -224,7 +224,7 @@ td input{border:0;margin:0;min-width:80px}
   <label for="reportCompanyLogo">Upload your company logo (PNG, JPG or WebP)</label><input id="reportCompanyLogo" type="file" accept="image/png,image/jpeg,image/webp" onchange="handleReportLogoUpload(this.files && this.files[0])">
   <div id="reportLogoPreviewWrap" style="display:none;align-items:center;gap:10px;margin-top:10px"><img id="reportLogoPreview" alt="Your company logo preview" style="max-width:110px;max-height:64px;object-fit:contain;background:#fff;border-radius:6px;padding:5px"><span id="reportLogoStatus" style="color:#aaa;font-size:12px"></span><button type="button" class="small-btn" onclick="removeReportLogo()">Remove logo</button></div>
 </div>
-<button type="button" onclick="generateWritingDraft()">✨ Improve My Writing</button><button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button><p id="writingStatus" class="purple" aria-live="polite"></p>
+<button type="button" onclick="generateWritingDraft()">✨ Generate Document / Improve Text</button><button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button><p id="writingStatus" class="purple" aria-live="polite"></p>
 </div>
 
 <label class="ai-provider-label" for="aiProvider">Choose AI Assistant</label>
@@ -804,75 +804,64 @@ $("prompt").placeholder = "Write your message...";
 // =====================================
 window.generateWritingDraft = () => {
   const details = $("writingDetails").value.trim();
-  if (!details) {
-    $("writingStatus").textContent = "Please speak or enter what you want MARYAMORA AI to create or improve.";
-    $("writingDetails").focus();
-    return;
-  }
-
+  if (!details) { $("writingStatus").textContent = "Please enter the text you want me to improve."; $("writingDetails").focus(); return; }
   const tone = $("writingTone").value;
   const mode = $("writingMode") ? $("writingMode").value : "rewrite";
   const language = $("writingLanguage").value;
-
-  // Detect a request to CREATE a useful deliverable, not merely rewrite the transcript.
-  // This is especially useful after Android voice typing has transcribed a spoken command.
-  const normalizedRequest = details.toLowerCase().replace(/[.,!?;:]+/g, " ");
-  const createVerb = /\b(create|make|prepare|generate|draft|build|design|develop|write)\b|बनाओ|बनाइए|बनाना|तैयार करो|तैयार करें|तैयार करना|बना दो|बनाकर दो|तैयार कर दो/.test(normalizedRequest);
-  const artifactWord = /\b(checklist|check list|report|daily report|maintenance report|inspection|form|template|rams|method statement|sop|procedure|email|letter|notice|message|log sheet|ppm|schedule|roster|risk assessment|toolbox talk)\b|चेकलिस्ट|जांच सूची|रिपोर्ट|फॉर्म|टेम्पलेट|ईमेल|पत्र|मैसेज|संदेश|शेड्यूल|रोस्टर|पीपीएम/.test(normalizedRequest);
-  const explicitCreateMode = mode === "create";
-  const shouldCreate = explicitCreateMode || (createVerb && artifactWord);
+  const normalizedRequest = details.toLowerCase();
+  // Treat voice transcripts and typed prompts identically. Detect common English/Hinglish document requests.
+  const wantsChecklist = /check\s*list|checklist|inspection|daily\s*check|maintenance\s*check|چیک.?لسٹ/i.test(normalizedRequest);
+  const wantsDataCenter = /data\s*cent(er|re)|ups|chiller|ahu|fahu|fcu|generator|mdb|smdb|pdu|rmu|transformer|server\s*room|data hall/i.test(normalizedRequest);
+  const wantsReport = /report|rams|method\s*statement|sop|eop|procedure|log\s*sheet|incident report|maintenance report|inspection report/i.test(normalizedRequest);
+  const wantsDocument = /\b(create|make|prepare|draft|generate|build|write|design)\b|banao|bana\s*do|taiyar|tayyar|likh\s*do|document|word file|pdf|excel|spreadsheet|presentation|powerpoint|\bcv\b|resume|application|official letter|cover letter|email|notice|memo|minutes of meeting|mom|work permit|permit to work|quotation|proposal|invoice|form|schedule|roster|register|template|policy|manual|training material|lesson plan/i.test(normalizedRequest);
+  const wantsStructuredDocument = mode === "create" || wantsDocument || wantsChecklist || wantsReport;
 
   const modeGuide = {
-    rewrite: "Rewrite and polish the text while keeping it concise and close to the original length. Do not turn a short sentence into an email, report or long explanation unless the user asks.",
-    grammar: "Only correct spelling, grammar, punctuation and awkward phrasing. Keep the original wording, meaning, structure and length as much as possible. Do not add a subject line, greeting, explanation or new content.",
-    expand: "Expand the text into a clearer, more detailed version while preserving the user's meaning. Add structure or examples only when they follow directly from the supplied information. Never invent facts, readings, dates, names, results or commitments.",
-    create: "Create the requested complete, practical document or deliverable from the user's instruction. Do not merely rewrite or repeat the instruction."
+    create: "Interpret the user's words as a request to CREATE the actual requested document. Do not rewrite, explain, or merely repeat the instruction. Produce a complete, ready-to-review document.",
+    rewrite: "Rewrite and polish the text while keeping its meaning. If the user asks to create a document, create the requested document instead of merely rewriting the instruction.",
+    grammar: "Correct spelling, grammar and punctuation. If the user explicitly asks to create a document, create it rather than only correcting the instruction.",
+    expand: "Expand the request into the complete requested content. Preserve known facts and never invent actual readings, dates, names or results."
   };
-
   const toneGuide = {
-    "Professional": "Use polished, clear, workplace-ready language. Suitable for office messages, reports and business communication.",
-    "Social": "Make it engaging and natural for social media. Keep it appropriate to the context.",
+    "Professional": "Use polished, clear, workplace-ready language and professional document structure.",
+    "Social": "Use engaging and natural language suitable for social media.",
     "Casual": "Use friendly, relaxed and conversational language.",
     "Polite": "Use courteous, respectful and considerate language.",
-    "Emoji": "Rewrite clearly and add a small number of relevant emojis where they improve the message. Do not overuse emojis.",
-    "Normal": "Use simple, natural and grammatically correct language without making it overly formal."
+    "Emoji": "Use clear language with a small number of relevant emojis where appropriate.",
+    "Normal": "Use simple, natural and grammatically correct language."
   };
 
-  let taskInstruction;
-  if (shouldCreate) {
-    taskInstruction = [
-      "TASK TYPE: CREATE A NEW DOCUMENT / DELIVERABLE.",
-      "Understand the user's request and produce the actual requested output. Do not return a paraphrase of the request and do not explain how to create it.",
-      "If the user asks for a checklist, create a usable checklist with a clear title, grouped sections, numbered or checkbox items, and columns/fields such as Item, Inspection Point, Status (Pass/Fail/NA), Remarks, and Signature where appropriate.",
-      "For a Data Center checklist, include only equipment relevant to the request. Common sections may include UPS and batteries, generators, chillers, AHUs/CRAH/CRAC, electrical panels MDB/SMDB, transformers, fire alarm/fire suppression, access control, environmental readings, alarms, housekeeping and shift handover.",
-      "Make the checklist practical for technicians to complete during an actual inspection. Include blank fields for date, shift, site, technician, readings and remarks where useful.",
-      "Do not invent actual readings, inspection results, dates, equipment IDs, company details, or claim that maintenance was completed. Use blank fields or clearly marked placeholders for information not supplied.",
-      "If the requested deliverable is another type (report, email, SOP, RAMS, schedule, roster, form, etc.), create that requested type with an appropriate professional structure.",
-      "Use clear headings and clean formatting. Use checkbox symbols [ ] for checklist actions. Avoid Markdown table syntax if it would make the result difficult to read on a phone."
-    ].join("\\n");
-  } else {
-    taskInstruction = modeGuide[mode] || modeGuide.rewrite;
-  }
+  const documentInstruction = wantsStructuredDocument ? [
+    "IMPORTANT: The user is giving an instruction to CREATE the actual requested document, not asking you to rewrite the instruction. Generate the complete document now, whether the instruction came from typing or speech-to-text.",
+    "Identify the requested document type from the user's intent. Support reports, checklists, RAMS, risk assessments, method statements, SOPs, EOPs, CVs/resumes, job applications, cover letters, official letters, emails, notices, memos, meeting minutes, work permits, quotations, proposals, invoices, forms, policies, manuals, training material, schedules, rosters, registers, maintenance logs, inspection forms, and other reasonable business or personal documents. If the user names a different document type, create that instead of forcing it into a checklist.",
+    wantsChecklist ? "Create a detailed, practical inspection checklist with a clear title, site/date/shift/technician fields, and a Markdown table with columns: Equipment/System | Inspection Point | Expected Condition / Reading | Actual Reading | Status (Pass/Fail/NA) | Remarks. Use one inspection point per row." : "Create a complete, professional, ready-to-review document with an appropriate title, logical sections, useful headings, tables or bullet points where suitable, and clearly marked placeholders for missing information. Match the structure to the document type (for example, CV sections for a resume, To/Subject/Body for a letter or email, hazards/controls/PPE for RAMS, and agenda/decisions/actions for meeting minutes).",
+    wantsDataCenter ? "For data-center documents, use relevant technical terminology and include applicable systems such as UPS, batteries, chiller, AHU/CRAC/FAHU/FCU, generators, MDB/SMDB, PDU, RMU, transformer, fire alarm/suppression, environmental monitoring, access control and housekeeping. Include only systems relevant to the request." : "Use accurate, practical content appropriate to the user's requested subject and document type.",
+    "Never invent names, company details, dates, signatures, actual readings, test results, approvals, certifications, or completed work. Use clear placeholders such as [Company Name], [Date], [Site], [Prepared By], [Enter Reading] wherever information is missing.",
+    "For checklist or register output, use a Markdown pipe table with a header row and separator row so Excel export can place fields in separate columns. Keep each checklist item or record on its own row.",
+    "For safety-critical, electrical, mechanical, or mission-critical procedures, clearly mark the document as a draft for competent-person review and require site-approved procedures, permits, isolation/LOTO and risk assessment where applicable. Do not present generic steps as authorization to operate equipment.",
+    "Add appropriate Prepared By, Reviewed By, Approved By, revision, and remarks fields when suitable."
+  ].join("\n");
 
   const instruction = [
-    "You are MARYAMORA AI, a helpful writing and document-creation assistant.",
-    "Task: " + (shouldCreate ? "Create the requested document." : (mode === "grammar" ? "Improve Grammar" : mode === "expand" ? "Expand Text" : "Rewrite") + "."),
-    taskInstruction,
+    "Task: " + (wantsStructuredDocument ? "Create the requested complete professional document" : mode === "grammar" ? "Improve Grammar" : mode === "expand" ? "Expand Text" : "Rewrite") + ".",
+    modeGuide[mode] || modeGuide.rewrite,
     "Write the result in " + language + ".",
     "Selected writing style: " + tone + ". " + (toneGuide[tone] || "Use clear, natural language."),
-    "Preserve the user's intended meaning and requested scope.",
-    "Do not add facts, dates, names, promises, readings, results or details that the user did not provide.",
-    shouldCreate
-      ? "Return the finished document itself, ready to use. Do not start with phrases like 'Here is' or 'I can help'."
-      : "Return only the finished rewritten text. Do not add an introduction, explanation or commentary.",
-    "Use clean formatting. Do not show Markdown markers such as **, ### or ---.",
-    "User's voice transcript / instruction:\n" + details
-  ].join("\\n\\n");
+    "Preserve the user's intent. Do not invent facts, dates, names, actual readings, inspection results or commitments.",
+    wantsStructuredDocument ? documentInstruction : "Return only the finished text. Do not add an introduction or commentary. Keep a short message concise unless the user asks for a document.",
+    "Use clean formatting. Do not include unnecessary Markdown symbols or decorative horizontal rules. Markdown pipe tables are allowed and required for checklist tables.",
+    "User's original voice/text instruction:\n" + details
+  ].join("\n\n");
 
+  if (wantsChecklist) $("writingTopic").value = wantsDataCenter ? "Data-Center-Daily-Maintenance-Checklist" : "Professional-Inspection-Checklist";
+  else if (wantsReport) $("writingTopic").value = "Professional-Operations-Report";
+  else if (wantsStructuredDocument) {
+    const docMatch = normalizedRequest.match(/\b(cv|resume|application|letter|email|notice|memo|rams|sop|eop|proposal|quotation|invoice|minutes|policy|manual|form|roster|schedule|register|report)\b/i);
+    const docLabel = docMatch ? docMatch[1] : "Professional-Document";
+    $("writingTopic").value = ("MARYAMORA-" + docLabel + "-Document").replace(/[^a-z0-9-]/gi, "-");
+  }
   $("prompt").value = instruction;
-  $("writingStatus").textContent = shouldCreate
-    ? "Creating your document from your instruction..."
-    : "Improving your writing...";
+  $("writingStatus").textContent = wantsStructuredDocument ? "Creating your professional document..." : "Improving your writing...";
   sendMessage();
 };
 // Per-account report branding: stored separately for each authenticated user.
@@ -2939,17 +2928,29 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
     }
     if (format === "excel") {
       if (!window.XLSX) throw new Error("Excel library is not loaded. Refresh and try again.");
-      const rows = cleanOfficeText(content).split(/\r?\n/).map(line => {
+      const sourceLines = cleanOfficeText(content).split(/\r?\n/);
+      const rows = sourceLines.map(line => {
         const clean = line.replace(/^\s*[-*•#]+\s*/, "").trim();
         if (!clean) return null;
         if (clean.includes("|")) {
           const cells = clean.replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
-          return cells.filter(cell => !/^:?-{2,}:?$/.test(cell.replace(/\s/g, "")));
+          if (cells.every(cell => /^:?-{2,}:?$/.test(cell.replace(/\s/g, "")))) return null;
+          return cells.map(cell => cell.replace(/^\*\*(.*?)\*\*$/, "$1").trim());
         }
         return [clean.replace(/\*\*(.*?)\*\*/g, "$1")];
       }).filter(row => row && row.some(cell => cell));
       const book = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), "AI Output");
+      const sheet = XLSX.utils.aoa_to_sheet(rows);
+      const maxColumns = rows.reduce((max, row) => Math.max(max, row.length), 1);
+      const widths = Array.from({ length: maxColumns }, (_, col) => {
+        const longest = rows.reduce((max, row) => Math.max(max, String(row[col] || "").length), 10);
+        return { wch: Math.min(Math.max(longest + 2, 14), col === 0 ? 28 : 36) };
+      });
+      sheet["!cols"] = widths;
+      if (rows.length > 1 && maxColumns > 1) {
+        sheet["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: maxColumns - 1 } }) };
+      }
+      XLSX.utils.book_append_sheet(book, sheet, "AI Checklist");
       XLSX.writeFile(book, base + ".xlsx");
       return;
     }
