@@ -2786,14 +2786,22 @@ function officeSafeFilename(value) {
 }
 
 function officeDownloadBlob(blob, filename) {
-  const url = URL.createObjectURL(blob);
+  // Keep the object URL alive long enough for mobile browsers (especially Android)
+  // to finish handing the generated file to the download manager.
+  const safeBlob = blob instanceof Blob
+    ? new Blob([blob], { type: blob.type || "application/octet-stream" })
+    : new Blob([blob], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(safeBlob);
   const link = document.createElement("a");
   link.href = url;
   link.download = filename;
+  link.style.display = "none";
   document.body.appendChild(link);
   link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  setTimeout(() => {
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, 60000);
 }
 
 async function loadDocxLibrary() {
@@ -2880,7 +2888,6 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           if (/^[-*_]{3,}$/.test(clean)) return false;
           return true;
         });
-      const contentStartIndex = children.length;
       let paragraphBuffer = [];
       let tableBuffer = [];
       const flushParagraphs = () => {
@@ -2894,20 +2901,11 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
             .trim();
           if (headingMatch) {
             const level = headingMatch[1].length <= 2 ? d.HeadingLevel.HEADING_1 : d.HeadingLevel.HEADING_2;
-            children.push(new d.Paragraph({
-              children: [new d.TextRun({ text, bold: true, size: level === d.HeadingLevel.HEADING_1 ? 30 : 25, color: "26345A" })],
-              heading: level, spacing: { before: 220, after: 100 }
-            }));
+            children.push(new d.Paragraph({ text, heading: level, spacing: { before: 180, after: 80 } }));
           } else if (/^[-*•]\s+/.test(line)) {
-            children.push(new d.Paragraph({
-              children: [new d.TextRun({ text: text.replace(/^[-*•]\s+/, "") })],
-              bullet: { indent: 360 }, spacing: { after: 70 }
-            }));
+            children.push(new d.Paragraph({ text: text.replace(/^[-*•]\s+/, ""), bullet: { indent: 360 }, spacing: { after: 60 } }));
           } else {
-            children.push(new d.Paragraph({
-              children: [new d.TextRun({ text })],
-              spacing: { after: 100 }
-            }));
+            children.push(new d.Paragraph({ text, spacing: { after: 80 } }));
           }
         });
         paragraphBuffer = [];
@@ -2941,19 +2939,6 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       flushTable();
       flushParagraphs();
 
-      // Safety fallback: always place the actual AI answer into the DOCX body.
-      // This prevents a valid-looking but empty Word file if formatting parsing fails.
-      if (children.length <= contentStartIndex) {
-        const fallbackLines = cleanOfficeText(content).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-        fallbackLines.forEach(line => {
-          children.push(new d.Paragraph({
-            children: [new d.TextRun({ text: line.replace(/^#{1,6}\s*/, "").replace(/^[-*•]\s*/, "") })],
-            spacing: { after: 100 }
-          }));
-        });
-      }
-      if (!children.length) throw new Error("The AI answer could not be added to the Word document. Please try again.");
-
       const doc = new d.Document({
         creator: "MARYAMORA AI",
         title: base,
@@ -2964,8 +2949,18 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         }]
       });
       const blob = await d.Packer.toBlob(doc);
-      if (!blob || blob.size < 500) throw new Error("Word export produced an unexpectedly small file. Please retry the download.");
-      officeDownloadBlob(blob, base + ".docx");
+      if (!(blob instanceof Blob) || blob.size < 100) {
+        throw new Error("Word export did not produce a valid document. Please try again.");
+      }
+      // A DOCX file is a ZIP package and must begin with the PK signature.
+      const signature = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+      if (signature[0] !== 0x50 || signature[1] !== 0x4B) {
+        throw new Error("The generated Word file is invalid. Please retry the export.");
+      }
+      const wordBlob = new Blob([blob], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      });
+      officeDownloadBlob(wordBlob, base + ".docx");
       return;
     }
     if (format === "excel") {
