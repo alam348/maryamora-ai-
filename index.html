@@ -204,7 +204,6 @@ td input{border:0;margin:0;min-width:80px}
 <section id="chatPage" style="display:none">
 <div class="panel">
 <h2 id="toolTitle" class="purple">AI Chat</h2>
-<p class="office-muted" style="margin:4px 0 12px">Create anything by describing it. Ask to add topics or pages later; MARYAMORA AI should revise the current result in the same format.</p>
 
 <div id="aiWritingPanel" class="panel" style="display:none;margin:12px 0;background:#20203a;border:1px solid #51436f">
 <h3 class="purple" style="margin-top:0">✍️ AI Writing</h3>
@@ -214,6 +213,25 @@ td input{border:0;margin:0;min-width:80px}
 <button type="button" onclick="generateWritingDraft()">✨ Generate Document Preview</button>
 <button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button>
 <p id="writingStatus" class="purple" aria-live="polite"></p>
+</div>
+
+<div id="universalImagePanel" class="panel" style="display:none;margin:12px 0;background:#20203a;border:1px solid #51436f">
+  <h3 class="purple" style="margin-top:0">🎨 Universal Visual Creator</h3>
+  <p style="color:#aaa;font-size:13px">Describe any banner, recruitment ad, signage, safety poster, logo or other visual. You can revise the same design by typing another instruction.</p>
+  <textarea id="imagePrompt" rows="4" placeholder="Example: Create a professional recruitment banner for Kamat El Hadba Contracting Company, Abu Dhabi..."></textarea>
+  <div class="chat-controls" style="flex-wrap:wrap">
+    <select id="imageSize" aria-label="Image layout" style="flex:1;min-width:130px">
+      <option value="1536x1024">Landscape banner</option>
+      <option value="1024x1536">Portrait poster</option>
+      <option value="1024x1024">Square design</option>
+    </select>
+    <button type="button" id="generateImageButton" onclick="generateUniversalImage()">✨ Create Design</button>
+    <button type="button" id="reviseImageButton" onclick="reviseUniversalImage()" style="background:#39334d" disabled>✏️ Revise Design</button>
+  </div>
+  <p id="imageCreatorStatus" class="purple" aria-live="polite"></p>
+  <div id="imageCreatorResult" style="margin-top:10px"></div>
+  <input id="imageReferenceUpload" type="file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="loadImageReference(this.files[0])">
+  <button type="button" onclick="document.getElementById('imageReferenceUpload').click()" style="background:#39334d">📎 Upload reference design to edit</button>
 </div>
 
 <label class="ai-provider-label" for="aiProvider">Choose AI Assistant</label>
@@ -227,7 +245,7 @@ td input{border:0;margin:0;min-width:80px}
 <div id="officeExportToolbar" class="office-file-actions" style="display:none;flex-wrap:wrap;gap:8px;margin:10px 0;padding:12px;background:#20203a;border:1px solid #51436f;border-radius:12px"></div>
 
 <textarea id="prompt" rows="4"
-placeholder="Create anything: signage, banner, poster, template, SOP, report, Excel, presentation… Then ask for changes in the same chat."
+placeholder="Write your message..."
 onkeydown="handleChatKey(event)"></textarea>
 
 <div class="attachment-bar">
@@ -767,6 +785,8 @@ chatHistory = [];
 lastAIAnswer = "";
 const writingPanel = $("aiWritingPanel");
 if (writingPanel) writingPanel.style.display = name === "AI Writing" ? "block" : "none";
+const imagePanel = $("universalImagePanel");
+if (imagePanel) imagePanel.style.display = name === "AI Image" ? "block" : "none";
 
 $("messages").replaceChildren();
 
@@ -791,6 +811,8 @@ chatHistory = [];
 lastAIAnswer = "";
 const writingPanel = $("aiWritingPanel");
 if (writingPanel) writingPanel.style.display = "none";
+const imagePanel = $("universalImagePanel");
+if (imagePanel) imagePanel.style.display = "none";
 chatAttachments = [];
 renderAttachmentPreview();
 
@@ -1104,24 +1126,74 @@ function renderWritingPagePreview(text) {
   return html;
 }
 
+let universalCreatorImage = null;
+let universalCreatorReference = null;
+
+function showUniversalCreatorImage(dataUrl, revisedPrompt) {
+  universalCreatorImage = dataUrl;
+  const result = document.getElementById("imageCreatorResult");
+  result.replaceChildren();
+  const img = document.createElement("img");
+  img.src = dataUrl;
+  img.alt = "Generated design preview";
+  img.style.cssText = "display:block;width:100%;height:auto;max-height:680px;object-fit:contain;border-radius:12px;border:1px solid #51436f;background:#fff";
+  result.appendChild(img);
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+  const download = document.createElement("a");
+  download.href = dataUrl;
+  download.download = "maryamora-ai-design.png";
+  download.textContent = "⬇️ Download PNG";
+  download.className = "button";
+  download.style.cssText = "display:inline-block;padding:10px 14px;border-radius:8px;background:#6650a4;color:white;text-decoration:none";
+  row.appendChild(download);
+  result.appendChild(row);
+  if (revisedPrompt) document.getElementById("imageCreatorStatus").textContent = "Design ready. You can type another instruction to revise this same design.";
+  document.getElementById("reviseImageButton").disabled = false;
+}
+
+async function runUniversalImageAction(action, referenceImage) {
+  const prompt = document.getElementById("imagePrompt").value.trim();
+  if (!prompt) { document.getElementById("imageCreatorStatus").textContent = "Please describe the design first."; return; }
+  if (action === "edit_image" && !referenceImage) { document.getElementById("imageCreatorStatus").textContent = "Create or upload a reference design before revising."; return; }
+  const button = document.getElementById(action === "edit_image" ? "reviseImageButton" : "generateImageButton");
+  const status = document.getElementById("imageCreatorStatus");
+  button.disabled = true;
+  status.textContent = action === "edit_image" ? "Updating your design..." : "Creating your design...";
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ action, message: prompt, referenceImage: referenceImage || null, imageSize: document.getElementById("imageSize").value, imageQuality: "high" })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Image generation failed (HTTP " + response.status + ").");
+    if (!data.image) throw new Error("The image service returned no image.");
+    showUniversalCreatorImage(data.image, data.revisedPrompt || prompt);
+    universalCreatorReference = data.image;
+  } catch (error) {
+    status.textContent = "Design error: " + (error.message || "Please try again.");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+window.generateUniversalImage = () => runUniversalImageAction("generate_image", null);
+window.reviseUniversalImage = () => runUniversalImageAction("edit_image", universalCreatorReference);
+window.loadImageReference = file => {
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { document.getElementById("imageCreatorStatus").textContent = "Please choose a PNG, JPG or WebP image."; return; }
+  if (file.size > 10 * 1024 * 1024) { document.getElementById("imageCreatorStatus").textContent = "Please choose an image under 10 MB."; return; }
+  const reader = new FileReader();
+  reader.onload = () => { universalCreatorReference = reader.result; document.getElementById("imageCreatorStatus").textContent = "Reference image loaded. Type how you want to change it, then tap Revise Design."; document.getElementById("reviseImageButton").disabled = false; };
+  reader.readAsDataURL(file);
+};
+
 let activeChatController = null;
 
 window.stopGeneration = ()=>{
 if(activeChatController) activeChatController.abort();
 };
-
-// MARYAMORA UNIVERSAL CREATOR: one-prompt creation + same-format conversational revisions.
-// This guidance is sent with each chat request; the visible user message remains unchanged.
-const MARYAMORA_UNIVERSAL_CREATOR_GUIDE = [
-  "You are MARYAMORA AI, a universal creation assistant for every industry and personal use.",
-  "The user may ask in natural language to create ANY suitable output: signage, safety signs, banners, posters, stickers, labels, logos, invitations, advertisements, certificates, business cards, CVs, letters, reports, forms, templates, SOP, MOP, EOP, RAMS, checklists, registers, schedules, Word documents, Excel workbooks, PowerPoint presentations, and other useful work.",
-  "Do not force the user to choose a template, category, page count, or dropdown. Infer the best format, layout, language, structure, and relevant sections from the request. Ask only for essential missing facts; otherwise use clearly marked placeholders rather than inventing facts.",
-  "Treat follow-up messages such as 'add this topic', 'make another page', 'change the heading', 'add safety', or 'same format' as edits to the CURRENT active creation. Preserve all existing approved content, structure, styling, tables, numbering, and page layout unless the user explicitly asks to change or remove them. Insert requested additions in the most appropriate location and return the complete revised result, not just the new paragraph.",
-  "For multi-page documents, let the required content determine the length. Do not impose an arbitrary page limit. If the response or model limit prevents completing everything in one response, clearly continue in numbered parts while preserving section order and revision continuity.",
-  "For signage, banners, posters, and other visual requests, provide a production-ready design with exact wording, hierarchy, layout, colours, symbols, orientation, and print-size suggestions. If image-generation capability is available in the product, use it for the actual visual; otherwise clearly provide the complete design specification and do not claim an image file was created.",
-  "For documents and templates, use professional page-ready formatting, meaningful headings, tables, headers/footers, page numbering, and consistent visual style where appropriate. Offer relevant export formats only after the user has reviewed the result.",
-  "For safety-critical documents (SOP/MOP/EOP/RAMS, permits, isolation, LOTO), label drafts for competent-person review. Never invent site-specific switching steps, isolation points, contacts, approvals, signatures, or authorize unsafe work."
-].join("\n");
 
 window.sendMessage = async()=>{
 
@@ -1176,7 +1248,7 @@ window.sendMessage = async()=>{
       method: "POST",
       headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream" },
       body: JSON.stringify({
-        message: MARYAMORA_UNIVERSAL_CREATOR_GUIDE + "\n\nCURRENT USER REQUEST:\n" + value,
+        message: value,
         history: chatHistory,
         provider: selectedProvider,
         attachments: imageAttachments
@@ -1362,8 +1434,7 @@ window.sendMessage = async()=>{
 
     chatHistory.push({ role: "user", content: value });
     chatHistory.push({ role: "assistant", content: answer });
-    // Keep the full current-session conversation for follow-up edits and same-format revisions.
-    // The AI service may still apply its own context-window limits server-side.
+    if(chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
 
     const providerName =
       selectedProvider === "gemini" ? "Google Gemini" :
