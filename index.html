@@ -94,7 +94,7 @@ td input{border:0;margin:0;min-width:80px}
 .writing-page-content h1{font-size:23px}.writing-page-content h2{font-size:18px;border-bottom:1px solid #d7deea;padding-bottom:5px}.writing-page-content h3{font-size:15px}
 .writing-page-content p,.writing-page-content li{font-size:13px;color:#26313d;margin:7px 0}
 .writing-page-content ul{padding-left:22px}
-.writing-table-scroll{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;margin:12px 0;-webkit-overflow-scrolling:touch}.writing-preview-table{width:100%;min-width:560px;max-width:none;table-layout:fixed;border-collapse:collapse;margin:0;font-size:11px;display:table}.writing-preview-table th,.writing-preview-table td{overflow-wrap:anywhere;word-break:break-word}
+.writing-table-scroll{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;margin:12px 0;-webkit-overflow-scrolling:touch}.writing-preview-table{width:100%;min-width:0;max-width:100%;table-layout:auto;border-collapse:collapse;margin:0;font-size:11px;display:table}.writing-preview-table.wide{min-width:560px;max-width:none;table-layout:fixed}.writing-preview-table th,.writing-preview-table td{overflow-wrap:anywhere;word-break:break-word}
 .writing-preview-table th{background:#26345a;color:#fff;text-align:left}
 .writing-preview-table td,.writing-preview-table th{border:1px solid #b7c0cc;padding:6px;vertical-align:top}
 .writing-page-footer{border-top:1px solid #cbd5e1;margin-top:28px;padding-top:8px;font-size:10px;color:#64748b;text-align:center}
@@ -210,6 +210,23 @@ td input{border:0;margin:0;min-width:80px}
 <p style="color:#aaa;font-size:13px">Type your request in your own words. MARYAMORA AI will prepare a complete draft for you to review on the page before downloading.</p>
 <label for="writingDetails">What do you want to create or change?</label>
 <textarea id="writingDetails" rows="8" placeholder="Example: Create an EOP for UPS utility power failure. Include purpose, scope, emergency response, communication, safety precautions and recovery."></textarea>
+<div class="writing-options" style="margin:12px 0;padding:12px;border:1px solid #51436f;border-radius:10px;background:#17182b">
+  <h4 style="margin:4px 0 10px;color:#c5a6ff">📑 Document Format & Design</h4>
+  <label for="safetyDocType">Document Format</label>
+  <select id="safetyDocType" onchange="updateSafetySelectionPreview()">
+    <option value="auto">Auto Detect</option><option value="MOP">MOP – Method of Procedure</option><option value="SOP">SOP – Standard Operating Procedure</option><option value="EOP">EOP – Emergency Operating Procedure</option><option value="RAMS">RAMS – Risk Assessment & Method Statement</option>
+  </select>
+  <label for="safetyApprovalEyes">Approval Workflow</label>
+  <select id="safetyApprovalEyes" onchange="updateSafetySelectionPreview()">
+    <option value="4">4-Eyes – Prepared By + Independent Checker</option><option value="5">5-Eyes – Prepared By + Checker + Independent Reviewer</option>
+  </select>
+  <label for="safetyColorTheme">Document Colour Theme</label>
+  <select id="safetyColorTheme" onchange="updateSafetySelectionPreview()">
+    <option value="navy">Navy Blue</option><option value="teal">Teal</option><option value="green">Green</option><option value="burgundy">Burgundy</option><option value="orange">Orange</option><option value="slate">Slate Grey</option>
+  </select>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span id="safetyThemeSwatch" style="display:inline-block;width:34px;height:24px;border-radius:5px;background:#26345A;border:1px solid #aaa"></span><small id="safetySelectionText" style="color:#ddd">Auto Detect · 4-Eyes · Navy Blue</small></div>
+  <p style="font-size:11px;color:#aaa;margin:8px 0 0">The selected format, approval workflow and colour theme are applied to the document preview/export. Site approval must still be completed by authorized personnel.</p>
+</div>
 <button type="button" onclick="generateWritingDraft()">✨ Generate Document Preview</button>
 <button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button>
 <p id="writingStatus" class="purple" aria-live="polite"></p>
@@ -852,7 +869,9 @@ window.generateWritingDraft = () => {
       ? "Create the complete requested document now. Present it as a clean, page-ready document with a clear title, sensible section headings, readable paragraphs, useful tables and lists where appropriate."
       : "Improve, rewrite, expand or correct the user's text according to the request while preserving its original meaning.",
     "For MOP, SOP, EOP or RAMS requests, automatically use the appropriate professional structure for that document type. Include relevant document control, purpose, scope, responsibilities, prerequisites, hazards and controls, PPE, tools, procedure or emergency response sequence, communication, recovery / handover, and review fields as appropriate.",
-    "Do not invent company names, logos, dates, equipment IDs, manufacturer names, model numbers, serial numbers, contacts, actual readings, isolation points, signatures, approvals, or site-specific emergency instructions. Use clearly marked placeholders such as [Equipment ID], [Manufacturer], [Model Number], and [Reading] for every missing site-specific value. Never fill an equipment inventory with plausible sample brands or model numbers unless the user supplied those exact details.",
+    "FACT ACCURACY AND SMART FILL-IN RULE: Use facts explicitly supplied by the user and reliable general knowledge only. Never invent company names, dates, equipment IDs, manufacturer names, model numbers, serial numbers, contacts, actual readings, isolation points, signatures, approvals, or site-specific emergency instructions. For a factual field that belongs in the document but whose value was not supplied, write 'To Be Confirmed' (not an example in square brackets). For a field the technician or document owner must physically complete later—such as measured readings, inspection result, date/time, name, signature, or approval—show a clearly labeled blank line or empty field for completion. Do not put fake sample values such as 'e.g., Trane' into the final report. Keep known information, TBC fields, and user-completion fields clearly distinct.",
+    "For equipment inventories, include only equipment details provided by the user. If the equipment ID or asset type is known but manufacturer/model/serial number is not, put 'To Be Confirmed' in those cells. If no asset list was supplied, provide a blank fill-in table without sample equipment or invented brands. For actual maintenance readings and inspection outcomes, leave fill-in fields rather than fabricating values.",
+    "Make tables practical on mobile: use concise column headings, avoid unnecessary columns, and keep related information in compact tables. Do not put long paragraphs inside table cells.",
     isSafetyDocument
       ? "IMPORTANT SAFETY NOTICE: Mark the document DRAFT FOR COMPETENT-PERSON REVIEW. Site-specific risk assessment, approved procedures, permits, isolation / LOTO, and authorized competent-person approval must be verified before use. Generic content is not authorization to operate equipment."
       : "Use accurate, relevant information and do not invent facts or commitments.",
@@ -1110,7 +1129,7 @@ function renderWritingPagePreview(text) {
       const cells = line.split("|").slice(1, -1).map(x => x.trim());
       if (cells.length && cells.every(x => /^:?-{3,}:?$/.test(x))) continue;
       if (!inTable) {
-        html += '<div class="writing-table-scroll" role="region" aria-label="Scrollable document table" tabindex="0"><table class="writing-preview-table"><tbody>';
+        html += '<div class="writing-table-scroll" role="region" aria-label="Scrollable document table" tabindex="0"><table class="writing-preview-table' + (cells.length > 3 ? ' wide' : '') + '"><tbody>';
         inTable = true; tableRows = 0;
       }
       const tag = tableRows === 0 ? "th" : "td";
