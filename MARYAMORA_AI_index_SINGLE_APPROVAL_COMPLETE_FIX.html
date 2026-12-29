@@ -1,0 +1,3635 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MARYAMORA AI</title>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d1b;color:white;font-family:Arial,sans-serif}
+button{cursor:pointer;border:0;border-radius:9px;padding:12px;background:#8655ed;color:white;margin:5px;font-size:15px}
+button:hover{background:#a17aff}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,textarea,select{width:100%;padding:13px;margin:7px 0;background:#101426;color:white;border:1px solid #39334d;border-radius:9px;font-size:15px}
+textarea{resize:vertical}
+#login{max-width:420px;margin:65px auto;padding:25px;background:#171729;border-radius:16px}
+#login h1{text-align:center;color:#b99aff}
+#app{display:none}
+.layout{display:flex;min-height:100vh}
+.sidebar{width:235px;background:#11111f;padding:16px;flex-shrink:0}
+.sidebar button{width:100%;text-align:left;background:#1c1b2d;margin:5px 0}
+.sidebar button:hover{background:#493477}
+.logo{font-size:22px;color:#b99aff;font-weight:bold;margin:15px 0}
+main{flex:1;min-width:0}
+header{padding:18px;border-bottom:1px solid #333}
+.content{max-width:1100px;margin:auto;padding:22px}
+.hero{text-align:center;padding:35px 10px}
+.hero h1{font-size:35px}
+.purple,.office-title{color:#b99aff}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:25px 0}
+.card{background:#191e35;border:1px solid #39334d;padding:20px;border-radius:13px;cursor:pointer}
+.card:hover{border-color:#b99aff}
+.card b{display:block;color:#c5a6ff;margin-bottom:8px}
+.panel{background:#171729;border-radius:14px;padding:18px;margin:18px 0}
+#editor{display:none}
+#messages{display:flex;flex-direction:column;gap:10px;margin:15px 0;max-height:60vh;overflow-y:auto}
+.attachment-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.attach-menu{display:flex;gap:7px;flex-wrap:wrap;background:#222139;border:1px solid #494064;border-radius:12px;padding:10px;margin:6px 0}
+.attach-chip{display:inline-flex;align-items:center;gap:7px;background:#292640;border:1px solid #5b4c7b;border-radius:18px;padding:7px 10px;font-size:13px;max-width:100%;overflow-wrap:anywhere}
+.attach-chip button{margin:0;padding:3px 7px;font-size:12px;background:#633c79}
+#attachmentPreview{display:flex;gap:7px;flex-wrap:wrap;margin:7px 0}
+.attach-main{background:#39334d!important;color:#fff!important;border:1px solid #67558c!important;font-size:20px!important;min-width:48px}
+.message{padding:13px;border-radius:12px;max-width:90%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+.user{background:#38275b;align-self:flex-end}
+.ai{background:#25253b;align-self:flex-start}
+.chat-controls{display:flex;gap:8px;align-items:center}
+.chat-controls button{white-space:nowrap}
+table{border-collapse:collapse;width:100%;min-width:500px}
+td,th{border:1px solid #625779;padding:0}
+td input{border:0;margin:0;min-width:80px}
+.saved{padding:12px;background:#191927;margin:8px 0;border-radius:9px}
+#slidePreview{background:#fff;color:#222;padding:20px;border-radius:10px;margin-top:15px}
+.slide-card{background:#f0ebff;color:#222;padding:15px;margin:12px 0;border-radius:9px}
+.slide-card input,.slide-card textarea{color:#222;background:white;border:1px solid #ccc}
+.slide-actions{display:flex;flex-wrap:wrap;gap:5px}
+.small-btn{padding:8px;font-size:12px}
+.ai-provider-label{display:block;color:#b99aff;margin-top:12px;font-weight:bold}
+
+#aiWritingPanel label{display:block;color:#c5a6ff;font-size:13px;margin-top:8px}
+#aiWritingPanel input,#aiWritingPanel textarea,#aiWritingPanel select{margin-top:4px}
+/* MARYAMORA OFFICE WORKSPACE additions */
+.office-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.office-action{background:#20203a;border:1px solid #51436f;border-radius:12px;padding:14px;cursor:pointer}
+.office-action b{display:block;color:#c5a6ff;margin-bottom:6px}
+.office-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;align-items:end}
+.office-item{background:#20203a;border:1px solid #44395f;border-radius:10px;padding:12px;margin:8px 0;overflow-wrap:anywhere}
+.office-item small{color:#aaa}
+.office-item button{padding:7px 10px;font-size:12px}
+.office-muted{color:#aaa;font-size:13px}
+
+@media(max-width:700px){
+.layout{display:block}
+.sidebar{width:100%;display:grid;grid-template-columns:repeat(2,1fr);gap:4px}
+.logo{grid-column:span 2}
+.cards{grid-template-columns:repeat(2,1fr)}
+.hero h1{font-size:27px}
+.content{padding:12px}
+#login{margin:30px 12px}
+.chat-controls{align-items:stretch}
+}
+
+/* AI Writing: text-first, paper preview, correction before export */
+#aiWritingPanel label{display:block;color:#c5a6ff;font-size:13px;margin-top:8px}
+#aiWritingPanel textarea{width:100%;box-sizing:border-box;min-height:170px;margin-top:6px}
+.writing-approval-workflow{margin-top:28px;page-break-inside:avoid}.writing-approval-workflow h2{color:var(--doc-primary);border-bottom:2px solid var(--doc-accent);padding-bottom:8px}.approval-note{font-size:.9em;color:#596273}.approval-table-wrap{width:100%;overflow-x:auto}.approval-table{width:100%;border-collapse:collapse;font-size:.88em}.approval-table th{background:var(--doc-primary);color:#fff;text-align:left}.approval-table th,.approval-table td{border:1px solid #c7cbd1;padding:8px;vertical-align:top}.approval-table td{color:var(--doc-text)}
+.writing-document-page{background:#fff;color:#202938;max-width:820px;width:100%;box-sizing:border-box;margin:12px auto;padding:28px 24px;min-height:680px;border-radius:3px;box-shadow:0 3px 16px rgba(0,0,0,.25);font-family:Arial,Helvetica,sans-serif;line-height:1.55;overflow-wrap:anywhere}
+.writing-page-brand{font-size:10px;letter-spacing:1.2px;color:var(--doc-primary,#64748b);border-bottom:2px solid var(--doc-primary,#26345a);padding-bottom:10px;margin-bottom:22px;font-weight:700}
+.writing-page-content h1,.writing-page-content h2,.writing-page-content h3{color:var(--doc-primary,#26345a);line-height:1.25;margin:20px 0 9px}
+.writing-page-content h1{font-size:23px}.writing-page-content h2{font-size:18px;border-bottom:1px solid var(--doc-accent,#d7deea);padding-bottom:5px}.writing-page-content h3{font-size:15px}
+.writing-page-content p,.writing-page-content li{font-size:13px;color:#26313d;margin:7px 0}
+.writing-page-content ul{padding-left:22px}
+.writing-table-scroll{display:block;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;margin:12px 0;-webkit-overflow-scrolling:touch}.writing-preview-table{width:100%;min-width:0;max-width:100%;table-layout:auto;border-collapse:collapse;margin:0;font-size:11px;display:table}.writing-preview-table.wide{min-width:560px;max-width:none;table-layout:fixed}.writing-preview-table th,.writing-preview-table td{overflow-wrap:anywhere;word-break:break-word}
+.writing-preview-table th{background:var(--doc-primary,#26345a);color:#fff;text-align:left}
+.writing-preview-table td,.writing-preview-table th{border:1px solid #b7c0cc;padding:6px;vertical-align:top}
+.writing-page-footer{border-top:1px solid #cbd5e1;margin-top:28px;padding-top:8px;font-size:10px;color:#64748b;text-align:center}
+.writing-review-panel{display:flex;flex-direction:column;gap:9px;margin-top:14px;padding:12px;border:1px solid #51436f;border-radius:12px;background:#171729;width:100%;box-sizing:border-box}
+.writing-review-panel strong{color:#c5a6ff}.writing-review-panel p{margin:0;color:#bbb;font-size:12px;line-height:1.5}
+.writing-correction-input{width:100%;box-sizing:border-box;min-height:82px}
+@media(max-width:600px){.writing-document-page{padding:20px 15px;min-height:540px}.writing-page-content h1{font-size:20px}.writing-preview-table{font-size:10px}.writing-preview-table td,.writing-preview-table th{padding:4px}}
+
+</style>
+</head>
+
+<body>
+
+<div id="login">
+<h1>✨ MARYAMORA AI</h1>
+<p style="text-align:center;color:#aaa">Create your account or login</p>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button style="width:100%" onclick="register()">Create Account</button>
+<button style="width:100%" onclick="loginUser()">Login</button>
+<button style="width:100%" onclick="googleLogin()">Continue with Google</button>
+<p id="authMsg" class="purple"></p>
+</div>
+
+<div id="app">
+<div class="layout">
+
+<aside class="sidebar">
+<div class="logo">✨ MARYAMORA AI</div>
+<button onclick="home()">🏠 Home</button>
+<button onclick="newChat()">＋ New Chat</button>
+<button onclick="tool('AI Chat')">💬 AI Chat</button>
+<button onclick="tool('AI Image')">🎨 AI Image</button>
+<button onclick="tool('AI Writing')">✍️ AI Writing</button>
+<button onclick="tool('AI PDF')">📄 AI PDF</button>
+<button onclick="tool('Translator')">🌐 Translator</button>
+<button onclick="tool('AI Code')">💻 AI Code</button>
+<button onclick="openOfficePlanner()">📅 Office Planning</button>
+<button onclick="openCreateCenter()">＋ Create New File</button>
+<button onclick="openEditor('Word')">📝 Word</button>
+<button onclick="openEditor('Excel')">📊 Excel</button>
+<button onclick="openEditor('PowerPoint')">📽️ PowerPoint</button>
+<button onclick="loadDocs()">📁 My Documents</button>
+<button onclick="logout()">🚪 Logout</button>
+</aside>
+
+<main>
+<header>
+<strong class="purple">MARYAMORA AI</strong>
+<span id="userEmail" style="float:right;font-size:12px"></span>
+</header>
+
+<div class="content">
+
+<section id="homePage">
+<div class="hero">
+<h1>Welcome to <span class="purple">MARYAMORA AI</span></h1>
+<p>Your World of Artificial Intelligence</p>
+<p style="color:#aaa">Create Beyond Imagination.</p>
+</div>
+
+<h2 class="office-title">Office Tools</h2>
+
+<div class="cards">
+<div class="card" onclick="openEditor('Word')">
+<b>📝 Word</b>Documents and Writing
+</div>
+<div class="card" onclick="openEditor('Excel')">
+<b>📊 Excel</b>Spreadsheets and Data
+</div>
+<div class="card" onclick="openEditor('PowerPoint')">
+<b>📽️ PowerPoint</b>Create Presentations
+</div>
+</div>
+
+<h2 class="office-title">Office Workspace</h2>
+<div class="cards">
+<div class="card" onclick="openCreateCenter()"><b>＋ Create New File</b>Word, Excel, PowerPoint and PDF workflows</div>
+<div class="card" onclick="openOfficePlanner()"><b>📅 Office Work Planning</b>Tasks, duty roster, PPM and projects</div>
+<div class="card" onclick="openDocumentChat()"><b>💬 Document Chat</b>Upload a file and ask questions or request edits</div>
+</div>
+
+<h2 class="office-title">AI Tools</h2>
+
+<div class="cards">
+<div class="card" onclick="tool('AI Chat')">
+<b>💬 AI Chat</b>Smart Assistant
+</div>
+<div class="card" onclick="tool('AI Image')">
+<b>🎨 AI Image</b>Image Creation
+</div>
+<div class="card" onclick="tool('AI Writing')">
+<b>✍️ AI Writing</b>Writing Assistant
+</div>
+<div class="card" onclick="tool('AI PDF')">
+<b>📄 AI PDF</b>PDF Assistant
+</div>
+<div class="card" onclick="tool('Translator')">
+<b>🌐 Translator</b>Language Translation
+</div>
+<div class="card" onclick="tool('AI Code')">
+<b>💻 AI Code</b>Coding Assistant
+</div>
+</div>
+</section>
+
+<section id="chatPage" style="display:none">
+<div class="panel">
+<h2 id="toolTitle" class="purple">AI Chat</h2>
+
+<div id="aiWritingPanel" class="panel" style="display:none;margin:12px 0;background:#20203a;border:1px solid #51436f">
+<h3 class="purple" style="margin-top:0">✍️ AI Writing</h3>
+<p style="color:#aaa;font-size:13px">Type your request in your own words. MARYAMORA AI will prepare a complete draft for you to review on the page before downloading.</p>
+<label for="writingDetails">What do you want to create or change?</label>
+<textarea id="writingDetails" rows="8" placeholder="Example: Create an EOP for UPS utility power failure. Include purpose, scope, emergency response, communication, safety precautions and recovery."></textarea>
+<div class="writing-options" style="margin:12px 0;padding:12px;border:1px solid #51436f;border-radius:10px;background:#17182b">
+  <h4 style="margin:4px 0 10px;color:#c5a6ff">📑 Document Format & Design</h4>
+  <label for="safetyDocType">Document Format</label>
+  <select id="safetyDocType" onchange="updateSafetySelectionPreview()">
+    <option value="auto">Auto Detect</option><option value="MOP">MOP – Method of Procedure</option><option value="SOP">SOP – Standard Operating Procedure</option><option value="EOP">EOP – Emergency Operating Procedure</option><option value="RAMS">RAMS – Risk Assessment & Method Statement</option>
+  </select>
+  <label for="safetyApprovalEyes">Approval Workflow</label>
+  <select id="safetyApprovalEyes" onchange="updateSafetySelectionPreview()">
+    <option value="4">4-Eyes – Prepared By + Independent Checker</option><option value="5" selected>5-Eyes – Prepared By + Technical Checker + Independent Reviewer + HSE + Authorized Approver</option>
+  </select>
+  <label for="safetyColorTheme">Document Colour Theme</label>
+  <select id="safetyColorTheme" onchange="updateSafetySelectionPreview()">
+    <option value="navy">Navy Blue</option><option value="teal">Teal</option><option value="green">Green</option><option value="burgundy">Burgundy</option><option value="orange">Orange</option><option value="slate">Slate Grey</option>
+  </select>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><span id="safetyThemeSwatch" style="display:inline-block;width:34px;height:24px;border-radius:5px;background:#26345A;border:1px solid #aaa"></span><small id="safetySelectionText" style="color:#ddd">Auto Detect · 4-Eyes · Navy Blue</small></div>
+  <p style="font-size:11px;color:#aaa;margin:8px 0 0">The selected format, approval workflow and colour theme are applied to the document preview/export. Site approval must still be completed by authorized personnel.</p>
+</div>
+<button type="button" onclick="generateWritingDraft()">✨ Generate Document Preview</button>
+<button type="button" onclick="clearWritingForm()" style="background:#39334d">Clear</button>
+<p id="writingStatus" class="purple" aria-live="polite"></p>
+</div>
+
+<div id="universalImagePanel" class="panel" style="display:none;margin:12px 0;background:#20203a;border:1px solid #51436f">
+  <h3 class="purple" style="margin-top:0">🎨 Universal Visual Creator</h3>
+  <p style="color:#aaa;font-size:13px">Describe any banner, recruitment ad, signage, safety poster, logo or other visual. You can revise the same design by typing another instruction.</p>
+  <textarea id="imagePrompt" rows="4" placeholder="Example: Create a professional recruitment banner for Kamat El Hadba Contracting Company, Abu Dhabi..."></textarea>
+  <div class="chat-controls" style="flex-wrap:wrap">
+    <select id="imageSize" aria-label="Image layout" style="flex:1;min-width:130px">
+      <option value="1536x1024">Landscape banner</option>
+      <option value="1024x1536">Portrait poster</option>
+      <option value="1024x1024">Square design</option>
+    </select>
+    <button type="button" id="generateImageButton" onclick="generateUniversalImage()">✨ Create Design</button>
+    <button type="button" id="reviseImageButton" onclick="reviseUniversalImage()" style="background:#39334d" disabled>✏️ Revise Design</button>
+  </div>
+  <p id="imageCreatorStatus" class="purple" aria-live="polite"></p>
+  <div id="imageCreatorResult" style="margin-top:10px"></div>
+  <input id="imageReferenceUpload" type="file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="loadImageReference(this.files[0])">
+  <button type="button" onclick="document.getElementById('imageReferenceUpload').click()" style="background:#39334d">📎 Upload reference design to edit</button>
+</div>
+
+<label class="ai-provider-label" for="aiProvider">Choose AI Assistant</label>
+<select id="aiProvider">
+<option value="openrouter">🌐 OpenRouter Free AI</option>
+<option value="gemini" selected>✨ Google Gemini</option>
+<option value="openai">🤖 OpenAI</option>
+</select>
+
+<div id="messages"></div>
+<div id="officeExportToolbar" class="office-file-actions" style="display:none;flex-wrap:wrap;gap:8px;margin:10px 0;padding:12px;background:#20203a;border:1px solid #51436f;border-radius:12px"></div>
+
+<textarea id="prompt" rows="4"
+placeholder="Write your message..."
+onkeydown="handleChatKey(event)"></textarea>
+
+<div class="attachment-bar">
+  <button id="attachMenuButton" class="attach-main" type="button" onclick="toggleAttachMenu()" aria-label="Add attachment">＋</button>
+  <span style="color:#aaa;font-size:13px">Add a file, take a photo, or choose from gallery</span>
+</div>
+<div id="attachMenu" class="attach-menu" style="display:none">
+  <button type="button" onclick="document.getElementById('chatFileInput').click()">📎 Upload file</button>
+  <button type="button" onclick="document.getElementById('cameraInput').click()">📷 Camera</button>
+  <button type="button" onclick="document.getElementById('galleryInput').click()">🖼️ Gallery</button>
+</div>
+<input id="chatFileInput" type="file" accept=".pdf,.docx,.xlsx,.xls,.csv,.txt,.md,.json,.png,.jpg,.jpeg,.webp" multiple style="display:none" onchange="handleChatFiles(this.files)">
+<input id="cameraInput" type="file" accept="image/*" capture="environment" style="display:none" onchange="handleChatFiles(this.files)">
+<input id="galleryInput" type="file" accept="image/*" multiple style="display:none" onchange="handleChatFiles(this.files)">
+<div id="attachmentPreview" aria-live="polite"></div>
+
+<div class="chat-controls" style="flex-wrap:wrap;margin-top:6px">
+  <button id="micButton" type="button" onclick="toggleVoiceInput()">🎤 Speak</button>
+  <select id="voiceLanguage" aria-label="Voice input language" style="width:auto;flex:1;min-width:115px">
+    <option value="hi-IN">Hindi</option>
+    <option value="en-US">English</option>
+    <option value="ur-PK">Urdu</option>
+  </select>
+  <select id="voiceGender" aria-label="Reply voice preference" style="width:auto;flex:1;min-width:115px">
+    <option value="female">Female voice</option>
+    <option value="male">Male voice</option>
+  </select>
+  <button id="voiceToggle" type="button" onclick="toggleVoiceReply()" style="background:#39334d">🔇 Voice reply off</button>
+</div>
+<p id="voiceStatus" class="purple" aria-live="polite"></p>
+
+<div class="chat-controls">
+<button id="sendButton" onclick="sendMessage()">Send ↑</button>
+<button id="stopButton" type="button" onclick="stopGeneration()" style="display:none;background:#a83245">Stop ■</button>
+<button onclick="newChat()" style="background:#39334d">＋ New Chat</button>
+</div>
+
+<p id="chatStatus" class="purple"></p>
+</div>
+</section>
+
+<section id="editor" class="panel">
+<h2 id="editorTitle" class="purple">New Document</h2>
+<input id="docName" placeholder="Document name">
+
+<textarea id="wordContent" rows="12"
+placeholder="Start writing your document..."></textarea>
+
+<div id="excelArea" style="display:none">
+<h3 class="purple">Excel Spreadsheet</h3>
+<button onclick="addRow()">＋ Add Row</button>
+<button onclick="addColumn()">＋ Add Column</button>
+<button onclick="downloadExcel()">⬇️ Download Excel</button>
+<div style="overflow:auto;margin-top:15px">
+<table id="excelTable"></table>
+</div>
+</div>
+
+<div id="pptArea" style="display:none">
+<h3 class="purple">📽️ Presentation Editor</h3>
+
+<input id="slideTitle" placeholder="Slide title">
+<textarea id="slideText" rows="5" placeholder="Slide content"></textarea>
+
+<button onclick="addSlide()">＋ Add Slide</button>
+
+<button id="pptDownloadButton" onclick="downloadPPT()">
+⬇️ Download PowerPoint (.pptx)
+</button>
+
+<p id="pptStatus" class="purple"></p>
+
+<h3 class="purple">Your Slides</h3>
+<div id="slidePreview"></div>
+</div>
+
+<div style="margin-top:15px">
+<button onclick="saveDoc()">Save to My Account</button>
+<button id="wordDownload" onclick="downloadWord()">
+⬇️ Download Document
+</button>
+<button onclick="closeEditor()" style="background:#39334d">
+Close
+</button>
+</div>
+
+<p id="saveMsg" class="purple"></p>
+</section>
+
+<section id="docs" class="panel" style="display:none">
+<h2 class="purple">📁 My Documents</h2>
+
+<div class="panel" style="margin:12px 0;padding:14px">
+  <h3 class="purple">☁️ My Cloud Files</h3>
+  <p style="color:#aaa;font-size:13px">
+    Upload files to your private account storage. Only your signed-in account can access its own files.
+  </p>
+  <input id="cloudFileInput" type="file" />
+  <button id="cloudUploadButton" type="button" onclick="uploadCloudFile()">⬆️ Upload File</button>
+  <button type="button" onclick="loadCloudFiles()" style="background:#39334d">↻ Refresh Files</button>
+  <p id="cloudFileStatus" class="purple" aria-live="polite"></p>
+  <div id="cloudFileList"></div>
+</div>
+
+<h3 class="purple">Saved Office Documents</h3>
+<div id="docList"></div>
+</section>
+
+<section id="createCenter" class="panel" style="display:none">
+<h2 class="purple">＋ Create New File</h2>
+<p class="office-muted">Choose a format. The existing editors and download functions will be used.</p>
+<div class="office-grid">
+<button type="button" onclick="openEditor('Word')">📝 New Word Document</button>
+<button type="button" onclick="openEditor('Excel')">📊 New Excel Spreadsheet</button>
+<button type="button" onclick="openEditor('PowerPoint')">📽️ New PowerPoint</button>
+<button type="button" onclick="tool('AI PDF')">📄 Create / Work with PDF in AI Chat</button>
+</div>
+<div class="office-item"><b>AI document instruction</b><p class="office-muted">Use Document Chat to ask AI to draft content, summarize a file, rewrite text or prepare material to copy into an editor. Original uploaded-file editing and PDF export require a separate editor workflow.</p><button type="button" onclick="openDocumentChat()">Open Document Chat</button></div>
+</section>
+
+<section id="documentChatPanel" class="panel" style="display:none">
+<h2 class="purple">💬 Document Chat</h2>
+<p class="office-muted">Attach PDF, DOCX, XLSX, CSV, TXT or an image. Ask questions, request a summary, rewrite or get suggested edits. The chat reads extracted text; it does not overwrite your original upload.</p>
+<div class="office-grid">
+<button type="button" onclick="documentChatPrompt('Summarize the attached document in clear Hindi and list the key points.')">Summarize document</button>
+<button type="button" onclick="documentChatPrompt('Review the attached document and suggest corrections and improvements.')">Review and improve</button>
+<button type="button" onclick="documentChatPrompt('Extract all important dates, names, amounts and action items from this file.')">Extract key details</button>
+<button type="button" onclick="documentChatPrompt('Create a professional office report based on the attached file.')">Make office report</button>
+</div>
+<button type="button" onclick="tool('AI Chat')">Open Chat and Attach File</button>
+<button type="button" onclick="home()" style="background:#39334d">Back Home</button>
+</section>
+
+<section id="officePlanner" class="panel" style="display:none">
+<h2 class="purple">📅 Office Work Planning</h2>
+<p class="office-muted">Tasks, staff duty roster, PPM schedule, maintenance checklist and project milestones. Records are saved to the signed-in user's Firestore account.</p>
+<div class="panel">
+<h3 class="purple">Daily Tasks</h3>
+<div class="office-form">
+<input id="planTaskTitle" placeholder="Task name">
+<input id="planTaskDate" type="date">
+<select id="planTaskPriority"><option>Normal</option><option>High</option><option>Urgent</option></select>
+<button type="button" onclick="addOfficePlan('task')">＋ Add Task</button>
+</div><div id="planTaskList"></div>
+</div>
+<div class="panel">
+<h3 class="purple">Staff Duty Roster</h3>
+<div class="office-form">
+<input id="planStaffName" placeholder="Staff name">
+<input id="planStaffDuty" placeholder="Duty / Shift (e.g. 6 AM - 2 PM)">
+<input id="planStaffDate" type="date">
+<button type="button" onclick="addOfficePlan('roster')">＋ Add Duty</button>
+</div><div id="planRosterList"></div>
+</div>
+<div class="panel">
+<h3 class="purple">PPM / Maintenance Schedule</h3>
+<div class="office-form">
+<input id="planPpmEquipment" placeholder="Equipment (Chiller, AHU, UPS...)">
+<input id="planPpmDate" type="date">
+<input id="planPpmOwner" placeholder="Assigned technician">
+<button type="button" onclick="addOfficePlan('ppm')">＋ Add PPM</button>
+</div><div id="planPpmList"></div>
+</div>
+<div class="panel">
+<h3 class="purple">Maintenance Checklist</h3>
+<div class="office-form">
+<input id="planCheckTitle" placeholder="Checklist item">
+<input id="planCheckArea" placeholder="Area / Location">
+<button type="button" onclick="addOfficePlan('checklist')">＋ Add Checklist Item</button>
+</div><div id="planChecklistList"></div>
+</div>
+<div class="panel">
+<h3 class="purple">Project Tracker</h3>
+<div class="office-form">
+<input id="planProjectTitle" placeholder="Project / Work name">
+<input id="planProjectDue" type="date">
+<select id="planProjectStatus"><option>Not Started</option><option>In Progress</option><option>On Hold</option><option>Completed</option></select>
+<button type="button" onclick="addOfficePlan('project')">＋ Add Project</button>
+</div><div id="planProjectList"></div>
+</div>
+<p id="officePlanStatus" class="purple" aria-live="polite"></p>
+<button type="button" onclick="loadOfficePlans()">↻ Refresh Plans</button>
+<button type="button" onclick="home()" style="background:#39334d">Back Home</button>
+</section>
+
+</div>
+</main>
+</div>
+</div>
+
+<script type="module">
+
+import {initializeApp}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+
+import {
+getAuth,
+onAuthStateChanged,
+createUserWithEmailAndPassword,
+signInWithEmailAndPassword,
+GoogleAuthProvider,
+signInWithPopup,
+signOut
+}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+getFirestore,
+collection,
+addDoc,
+getDocs,
+query,
+orderBy
+}
+from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const SUPABASE_URL = "https://fzcdcbcauklbhfrsxodv.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_iLAGxM3SRJMEa51VNR7rWw_RmZW3P12";
+
+const config = {
+apiKey:"AIzaSyBv_-7fSikOOdimXPe5EG6I-wny5LmT3KQ",
+authDomain:"maryam-ai-tools.firebaseapp.com",
+projectId:"maryam-ai-tools",
+storageBucket:"maryam-ai-tools.firebasestorage.app",
+messagingSenderId:"634679365227",
+appId:"1:634679365227:web:2d6cd3454d85ee00202b2e"
+};
+
+const firebase = initializeApp(config);
+const auth = getAuth(firebase);
+const db = getFirestore(firebase);
+const provider = new GoogleAuthProvider();
+
+// Supabase Storage uses the signed-in Firebase user's ID token.
+// The bucket remains private; Storage RLS policies restrict each user
+// to the folder whose name matches that user's Firebase UID.
+let supabase = null;
+let supabaseLoadPromise = null;
+
+// Load Supabase only when cloud storage is actually used.
+// A Supabase CDN/network problem must never prevent Firebase login.
+async function ensureSupabase() {
+  if (supabase) return supabase;
+
+  if (!supabaseLoadPromise) {
+    supabaseLoadPromise = import("https://esm.sh/@supabase/supabase-js@2")
+      .then(({ createClient }) => {
+        supabase = createClient(
+          SUPABASE_URL,
+          SUPABASE_PUBLISHABLE_KEY,
+          {
+            accessToken: async () => {
+              const user = auth.currentUser;
+              return user ? await user.getIdToken() : null;
+            }
+          }
+        );
+        return supabase;
+      })
+      .catch(error => {
+        supabaseLoadPromise = null;
+        throw error;
+      });
+  }
+
+  return supabaseLoadPromise;
+}
+
+const $ = id => document.getElementById(id);
+
+let currentType = "Word";
+let chatHistory = [];
+let lastAIAnswer = "";
+let isSending = false;
+
+let excelData = Array.from(
+{length:10},
+()=>Array(5).fill("")
+);
+
+let slides = [];
+
+
+// =====================================
+// POWERPOINT LIBRARY LOADER
+// =====================================
+
+let pptxLibraryPromise = null;
+
+function getPptxConstructor(){
+
+return window.PptxGenJS ||
+window.pptxgen ||
+window.pptxgenjs ||
+null;
+
+}
+
+function loadPptxLibrary(){
+
+const ready = getPptxConstructor();
+
+if(typeof ready==="function"){
+return Promise.resolve(ready);
+}
+
+if(pptxLibraryPromise){
+return pptxLibraryPromise;
+}
+
+pptxLibraryPromise = new Promise((resolve,reject)=>{
+
+const sources = [
+"https://cdn.jsdelivr.net/gh/gitbrent/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
+"https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js",
+"https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"
+];
+
+let index = 0;
+
+function tryNextSource(){
+
+if(index>=sources.length){
+
+pptxLibraryPromise = null;
+
+reject(new Error(
+"PowerPoint library could not load. Please check your internet connection and refresh the page."
+));
+
+return;
+
+}
+
+const source = sources[index++];
+
+const script = document.createElement("script");
+
+let finished = false;
+
+const timer = setTimeout(()=>{
+
+if(finished)return;
+
+finished = true;
+script.remove();
+tryNextSource();
+
+},20000);
+
+script.onload = ()=>{
+
+if(finished)return;
+
+finished = true;
+clearTimeout(timer);
+
+const Constructor = getPptxConstructor();
+
+if(typeof Constructor==="function"){
+
+resolve(Constructor);
+
+}else{
+
+script.remove();
+tryNextSource();
+
+}
+
+};
+
+script.onerror = ()=>{
+
+if(finished)return;
+
+finished = true;
+clearTimeout(timer);
+script.remove();
+
+tryNextSource();
+
+};
+
+script.src = source;
+
+document.head.appendChild(script);
+
+}
+
+tryNextSource();
+
+});
+
+return pptxLibraryPromise;
+
+}
+
+
+// =====================================
+// ACCOUNT LOGIN
+// =====================================
+
+window.register = async()=>{
+
+try{
+
+$("authMsg").textContent = "Creating account...";
+
+await createUserWithEmailAndPassword(
+auth,
+$("email").value.trim(),
+$("password").value
+);
+
+$("authMsg").textContent = "";
+
+}catch(e){
+
+$("authMsg").textContent = e.message;
+
+}
+
+};
+
+
+window.loginUser = async()=>{
+
+try{
+
+$("authMsg").textContent = "Logging in...";
+
+await signInWithEmailAndPassword(
+auth,
+$("email").value.trim(),
+$("password").value
+);
+
+$("authMsg").textContent = "";
+
+}catch(e){
+
+$("authMsg").textContent = e.message;
+
+}
+
+};
+
+
+window.googleLogin = async()=>{
+
+try{
+
+await signInWithPopup(auth,provider);
+
+}catch(e){
+
+$("authMsg").textContent = e.message;
+
+}
+
+};
+
+
+window.logout = async()=>{
+
+try{
+
+await signOut(auth);
+
+}catch(e){
+
+alert(e.message);
+
+}
+
+};
+
+
+onAuthStateChanged(auth,user=>{
+
+$("login").style.display = user?"none":"block";
+$("app").style.display = user?"block":"none";
+
+if(user){
+
+$("userEmail").textContent = user.email||"";
+$("password").value = "";
+if (typeof renderReportBranding === "function") renderReportBranding();
+
+home();
+
+}
+
+});
+
+
+// =====================================
+// NAVIGATION
+// =====================================
+
+function showPage(page){
+
+[
+"homePage",
+"chatPage",
+"editor",
+"docs",
+"createCenter",
+"documentChatPanel",
+"officePlanner"
+].forEach(id=>{
+
+$(id).style.display = "none";
+
+});
+
+$(page).style.display = "block";
+
+}
+
+
+window.home = ()=>{
+
+showPage("homePage");
+
+};
+
+
+window.tool = name=>{
+
+showPage("chatPage");
+
+$("toolTitle").textContent = name;
+
+chatHistory = [];
+lastAIAnswer = "";
+const writingPanel = $("aiWritingPanel");
+if (writingPanel) writingPanel.style.display = name === "AI Writing" ? "block" : "none";
+const imagePanel = $("universalImagePanel");
+if (imagePanel) imagePanel.style.display = name === "AI Image" ? "block" : "none";
+
+$("messages").replaceChildren();
+
+$("prompt").value = "";
+
+$("chatStatus").textContent = "";
+
+$("prompt").placeholder =
+name==="AI Chat"
+?"Write your message..."
+:"Write your request for "+name+"...";
+
+};
+
+
+window.newChat = ()=>{
+  const exportToolbar = document.getElementById("officeExportToolbar");
+  if (exportToolbar) { exportToolbar.style.display = "none"; exportToolbar.replaceChildren(); }
+
+
+chatHistory = [];
+lastAIAnswer = "";
+const writingPanel = $("aiWritingPanel");
+if (writingPanel) writingPanel.style.display = "none";
+const imagePanel = $("universalImagePanel");
+if (imagePanel) imagePanel.style.display = "none";
+chatAttachments = [];
+renderAttachmentPreview();
+
+$("messages").replaceChildren();
+$("prompt").value = "";
+$("chatStatus").textContent = "";
+
+showPage("chatPage");
+
+$("toolTitle").textContent = "AI Chat";
+
+$("prompt").placeholder = "Write your message...";
+
+};
+
+
+// =====================================
+// AI WRITING STUDIO
+// =====================================
+window.generateWritingDraft = () => {
+  const details = $("writingDetails").value.trim();
+  if (!details) {
+    $("writingStatus").textContent = "Please type what document or text you need.";
+    $("writingDetails").focus();
+    return;
+  }
+
+  const lower = details.toLowerCase();
+  const selectedOptions = getSafetyDocumentOptions();
+  const formatNames = {
+    auto: "Auto Detect from the request",
+    MOP: "MOP – Method of Procedure",
+    SOP: "SOP – Standard Operating Procedure",
+    EOP: "EOP – Emergency Operating Procedure",
+    RAMS: "RAMS – Risk Assessment & Method Statement"
+  };
+  const themeNames = {
+    navy: "Navy Blue", teal: "Teal", green: "Green",
+    burgundy: "Burgundy", orange: "Orange", slate: "Slate Grey"
+  };
+  const selectedFormatLabel = formatNames[selectedOptions.type] || formatNames.auto;
+  const selectedThemeLabel = themeNames[selectedOptions.theme] || themeNames.navy;
+  const issueDate = "leave blank until formally issued";
+  const isSafetyDocument = selectedOptions.type !== "auto" || /\b(mop|sop|eop|rams|risk assessment|method statement|method of procedure|standard operating procedure|emergency operating procedure)\b/i.test(details);
+  const isDocumentRequest = /\b(create|make|prepare|draft|generate|write|build|document|report|procedure|checklist|cv|resume|letter|email|notice|memo|minutes|permit|quotation|proposal|invoice|policy|manual|schedule|roster|register|form)\b/i.test(lower) ||
+    /banao|bana do|tayyar|taiyar|likh do|document bana/i.test(lower);
+
+  const instruction = [
+    "You are MARYAMORA AI's professional writing and document assistant.",
+    "Use the user's typed request together with the selected document settings below. The selected settings are mandatory and override auto-detection where a specific option is selected.",
+    "SELECTED DOCUMENT FORMAT: " + selectedFormatLabel + ". If Auto Detect is selected, infer the most suitable format from the request. If MOP, SOP, EOP or RAMS is selected, create that exact document type and use its correct structure.",
+    "DOCUMENT DATE CONTROL: Do not invent or automatically insert today's date. Leave Effective Date, Date of Issue, revision date and all approval dates blank unless the user explicitly supplies a date. Use a blank line for fields that an authorized person must complete later.",
+    "SELECTED APPROVAL WORKFLOW: " + selectedOptions.eyes + "-Eyes. For 4-Eyes, show Prepared By and Independent Checker as the two review participants, plus a separate Authorized Approver field if the document requires formal release. For 5-Eyes, show exactly five distinct approval roles in a clear compact table: (1) Prepared By, (2) Independent Technical Checker, (3) Independent Reviewer, (4) HSE / Safety Approver, and (5) Authorized Approver / Document Issuer. Do not omit HSE or the final authorized approver, and do not label a three-person table as 5-Eyes. Leave names, signatures and approval dates blank; never imply that approval has already occurred.",
+    "SELECTED DOCUMENT COLOUR THEME: " + selectedThemeLabel + ". Use this as the visual design theme for headings, section bars and table headers in the preview and Word export. Do not mention colour instructions as document body text.",
+    isDocumentRequest
+      ? "OUTPUT REQUIREMENT: Produce the finished document itself immediately. Do NOT greet the user, offer help, explain what a document typically includes, provide an outline only, ask how to proceed, or end with questions. Begin with the document title, then write complete usable sections with substantive instructions. Never answer with phrases such as 'Hello', 'I would be happy to help', 'How would you like to proceed', or 'a typical document includes'."
+      : "Improve, rewrite, expand or correct the user's text according to the request while preserving its original meaning.",
+    isSafetyDocument && /\bSOP\b|STANDARD OPERATING PROCEDURE/i.test(selectedFormatLabel + " " + details)
+      ? "SOP COMPLETENESS REQUIREMENT: Create a complete Standard Operating Procedure, not an outline. Include at least these 12 numbered sections: 1 Document Control; 2 Purpose; 3 Scope; 4 References and Definitions; 5 Roles and Responsibilities; 6 Safety Requirements, PTW and LOTO; 7 Tools, Equipment and PPE; 8 Pre-Start Checks; 9 Detailed Operating / Inspection Procedure; 10 Preventive Maintenance and Records; 11 Abnormal Conditions, Escalation and Emergency Response; 12 Shutdown, Handover and Document Review. Add relevant subsections and practical steps for the specific subject. For data-centre operations, cover power, UPS, generators, cooling, environmental monitoring and reporting only at a general safe level unless site values are supplied. Do not invent switching sequences, setpoints, isolation points or emergency contacts. If a site-specific value is unknown, clearly mark it To Be Confirmed. Each section must contain useful content, not just a heading."
+      : "For other document types, include all complete sections required by that selected type; do not return an outline only.",
+    "FORMATTING RULE: Use plain professional text and Markdown headings/tables only where useful. Do not place emoji directly against words, do not produce malformed fragments such as '🔒approved' or '☎team.', and do not insert conversational text before or after the document.",
+    "For MOP, SOP, EOP or RAMS requests, automatically use the appropriate professional structure for that document type. Include relevant document control, purpose, scope, responsibilities, prerequisites, hazards and controls, PPE, tools, procedure or emergency response sequence, communication, recovery / handover, and review fields as appropriate.",
+    "FACT ACCURACY AND SMART FILL-IN RULE: Use facts explicitly supplied by the user and reliable general knowledge only. Never invent company names, equipment IDs, manufacturer names, model numbers, serial numbers, contacts, actual readings, isolation points, signatures, approvals, or site-specific emergency instructions. Use the current document issue date supplied above unless the user provides another date. For an unknown factual field, write 'To Be Confirmed'. For a document number not supplied by the user, write 'To Be Assigned'. For a field that a technician or authorized person must physically complete later—such as measured readings, inspection result, work completion date/time, name, signature or approval—show a clearly labeled blank line. Do not use square-bracket examples, sample dates, fake brands or sample asset IDs in the final report. Keep known information, TBC fields and user-completion fields clearly distinct.",
+    "For equipment inventories, include only equipment details provided by the user. If the equipment ID or asset type is known but manufacturer/model/serial number is not, put 'To Be Confirmed' in those cells. If no asset list was supplied, provide a blank fill-in table without sample equipment or invented brands. For actual maintenance readings and inspection outcomes, leave fill-in fields rather than fabricating values.",
+    "Make tables practical on mobile: use concise column headings, avoid unnecessary columns, and keep related information in compact tables. Do not put long paragraphs inside table cells.",
+    isSafetyDocument
+      ? "IMPORTANT SAFETY NOTICE: Mark the document DRAFT FOR COMPETENT-PERSON REVIEW. Site-specific risk assessment, approved procedures, permits, isolation / LOTO, and authorized competent-person approval must be verified before use. Generic content is not authorization to operate equipment."
+      : "Use accurate, relevant information and do not invent facts or commitments.",
+    "Return the complete draft only. Do not create or download a file. The user must review the on-screen draft and may request corrections before choosing to download.",
+    "Use the same language as the user's request unless the user explicitly requests another language.",
+    "USER REQUEST:\n" + details
+  ].join("\n\n");
+
+  const titleMatch = details.match(/\b(UPS|EOP|SOP|MOP|RAMS|CV|Resume|Report|Checklist|Letter|Email|Policy|Manual)\b/i);
+  const topicType = selectedOptions.type !== "auto" ? selectedOptions.type : (titleMatch ? titleMatch[1].toUpperCase() : "AI-Document");
+  const writingTopicField = $("writingTopic");
+  if (writingTopicField) writingTopicField.value = "MARYAMORA-" + topicType;
+  $("prompt").value = instruction;
+  $("writingStatus").textContent = "Generating your draft. It will appear below for review; no file will download automatically.";
+  const toolbar = $("officeExportToolbar");
+  if (toolbar) { toolbar.style.display = "none"; toolbar.replaceChildren(); }
+  sendMessage();
+};
+// Per-account report branding: stored separately for each authenticated user.
+function reportBrandingStorageKey() {
+  const uid = (auth && auth.currentUser && auth.currentUser.uid) ? auth.currentUser.uid : "guest";
+  return "maryamora_report_branding_" + uid;
+}
+function getReportBranding() {
+  try { return JSON.parse(localStorage.getItem(reportBrandingStorageKey()) || "{}") || {}; }
+  catch (_) { return {}; }
+}
+window.saveReportBranding = () => {
+  const previous = getReportBranding();
+  const branding = {
+    companyName: ($("reportCompanyName")?.value || "").trim(),
+    tagline: ($("reportCompanyTagline")?.value || "").trim(),
+    logoDataUrl: previous.logoDataUrl || ""
+  };
+  try { localStorage.setItem(reportBrandingStorageKey(), JSON.stringify(branding)); }
+  catch (e) { if ($("reportLogoStatus")) $("reportLogoStatus").textContent = "Could not save branding on this device."; }
+};
+window.handleReportLogoUpload = (file) => {
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { alert("Please choose a PNG, JPG or WebP image."); $("reportCompanyLogo").value = ""; return; }
+  if (file.size > 5 * 1024 * 1024) { alert("Please choose a logo smaller than 5 MB."); $("reportCompanyLogo").value = ""; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    const image = new Image();
+    image.onload = () => {
+      const maxW = 600, maxH = 300, scale = Math.min(1, maxW / image.width, maxH / image.height);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+      const logoDataUrl = canvas.toDataURL("image/png");
+      const branding = getReportBranding();
+      branding.companyName = ($("reportCompanyName")?.value || branding.companyName || "").trim();
+      branding.tagline = ($("reportCompanyTagline")?.value || branding.tagline || "").trim();
+      branding.logoDataUrl = logoDataUrl;
+      try {
+        localStorage.setItem(reportBrandingStorageKey(), JSON.stringify(branding));
+        renderReportBranding(branding);
+        if ($("reportLogoStatus")) $("reportLogoStatus").textContent = "Logo saved for this account on this device.";
+      } catch (e) {
+        alert("The logo could not be saved. Please use a smaller image.");
+      }
+    };
+    image.onerror = () => alert("Could not read this image. Please choose another logo.");
+    image.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+};
+function renderReportBranding(branding = getReportBranding()) {
+  if ($("reportCompanyName")) $("reportCompanyName").value = branding.companyName || "";
+  if ($("reportCompanyTagline")) $("reportCompanyTagline").value = branding.tagline || "";
+  const wrap = $("reportLogoPreviewWrap"), preview = $("reportLogoPreview");
+  if (wrap && preview) {
+    wrap.style.display = branding.logoDataUrl ? "flex" : "none";
+    if (branding.logoDataUrl) preview.src = branding.logoDataUrl;
+  }
+}
+window.removeReportLogo = () => {
+  const branding = getReportBranding(); branding.logoDataUrl = "";
+  try { localStorage.setItem(reportBrandingStorageKey(), JSON.stringify(branding)); } catch (_) {}
+  if ($("reportCompanyLogo")) $("reportCompanyLogo").value = "";
+  renderReportBranding(branding);
+  if ($("reportLogoStatus")) $("reportLogoStatus").textContent = "Logo removed. Reports will have no company logo.";
+};
+window.clearWritingForm = () => { $("writingDetails").value = ""; $("writingStatus").textContent = "Text cleared."; $("writingDetails").focus(); };
+
+window.openLatestWritingInWord = () => {
+  if (!lastAIAnswer.trim()) { alert("Generate a draft first."); return; }
+  const name = ($("writingTopic") && $("writingTopic").value) || "MARYAMORA-AI-Writing";
+  openEditor("Word"); $("docName").value = officeSafeFilename(name);
+  $("wordContent").value = cleanOfficeText(lastAIAnswer);
+  $("saveMsg").textContent = "Draft added to Word editor. Review it before saving or downloading.";
+};
+function cleanOfficeText(value) {
+  return String(value || "")
+    .replace(/```[a-zA-Z0-9_-]*\s*([\s\S]*?)```/g, "$1")
+    // Remove horizontal rules and Markdown table separator rows.
+    .replace(/^\s*(?:[-*_]\s*){3,}\s*$/gm, "")
+    .replace(/^\s*\|?\s*:?-{2,}:?\s*(?:\|\s*:?-{2,}:?\s*)+\|?\s*$/gm, "")
+    .replace(/^\s{0,3}#{1,6}\s*/gm, "")
+    .replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1")
+    .replace(/\*(.*?)\*/g, "$1").replace(/_(.*?)_/g, "$1")
+    .replace(/^\s*>\s?/gm, "")
+    .replace(/^\s*[-*+]\s+/gm, "• ")
+    .replace(/^\s*\*+\s*$/gm, "")
+    // Strip decorative emoji that Word mobile can concatenate with adjacent words.
+    .replace(/[🔒☎🦺⚡⚠✓↩⇄ℹ⛑🥾🔇🥽🧤📞🔥]/gu, " ")
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\n[ \t]*\n(?:[ \t]*\n)+/g, "\n\n")
+    .trim();
+}
+
+// Normalize common AI-generated template placeholders before preview and export.
+function normalizeWritingPlaceholders(value) {
+  return String(value || "")
+    .replace(/\[(?:date|date of issue|issue date|effective date)(?:\s*,?\s*e\.g\.[^\]]*)?\]/gi, "________________")
+    .replace(/\[(?:data\s*cent(?:er|re)\s*name\s*\/\s*facility\s*id|facility\s*name(?:\s*\/\s*facility\s*id)?|site\s*name)\]/gi, "To Be Confirmed")
+    .replace(/\[(?:RAMS|MOP|SOP|EOP)[-_][A-Z0-9_-]+\]/gi, "To Be Assigned")
+    .replace(/\[(?:name\s*\/\s*signature\s*\/\s*date|name,?\s*signature,?\s*date)\]/gi, "Name: __________  Signature: __________  Date: __________")
+    .replace(/\[(?:enter|insert|provide|identify|describe|list|specify|verify|assess|complete|to be filled|add)\s+[^\]]+\]/gi, "To Be Confirmed")
+    .replace(/\[(?:number of units[^\]]*|pump brand|tower brand|part number|equipment id|model number|serial number|manufacturer)\]/gi, "To Be Confirmed")
+    .replace(/\[e\.g\.[^\]]*\]/gi, "To Be Confirmed");
+}
+
+// =====================================
+// AI CHAT - GEMINI + OPENAI CONNECTION
+// =====================================
+
+function addChatMessage(message,type){
+
+const box = document.createElement("div");
+
+box.className = "message "+type;
+box.textContent = message;
+
+$("messages").appendChild(box);
+
+$("messages").scrollTop = $("messages").scrollHeight;
+
+return box;
+
+}
+
+
+// =====================================
+// CHAT FILES, CAMERA AND GALLERY
+// =====================================
+let chatAttachments = [];
+const MAX_CHAT_FILE_SIZE = 3 * 1024 * 1024;
+
+window.toggleAttachMenu = () => {
+  const menu = $("attachMenu");
+  menu.style.display = menu.style.display === "none" ? "flex" : "none";
+};
+
+function formatFileSize(bytes){
+  return bytes < 1024 * 1024 ? Math.round(bytes / 1024) + " KB" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+function renderAttachmentPreview(){
+  const wrap = $("attachmentPreview");
+  wrap.replaceChildren();
+  chatAttachments.forEach((file, index) => {
+    const chip = document.createElement("span");
+    chip.className = "attach-chip";
+    const label = document.createElement("span");
+    label.textContent = (file.kind === "image" ? "🖼️ " : "📄 ") + file.name + " · " + formatFileSize(file.size);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "✕";
+    remove.setAttribute("aria-label", "Remove " + file.name);
+    remove.onclick = () => { chatAttachments.splice(index, 1); renderAttachmentPreview(); };
+    chip.append(label, remove);
+    wrap.appendChild(chip);
+  });
+}
+
+function readFileAsDataURL(file){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Could not read " + file.name));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function extractChatFileText(file){
+  const name = file.name.toLowerCase();
+  if(name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".csv") || name.endsWith(".json")) return await file.text();
+  if(name.endsWith(".xlsx") || name.endsWith(".xls")){
+    if(!window.XLSX) throw new Error("Excel reader is not loaded. Refresh and try again.");
+    const data = XLSX.read(await file.arrayBuffer(), {type:"array"});
+    return data.SheetNames.map(sheet => "Sheet: " + sheet + "\n" + XLSX.utils.sheet_to_csv(data.Sheets[sheet])).join("\n\n").slice(0, 45000);
+  }
+  if(name.endsWith(".docx")){
+    if(!window.mammoth) throw new Error("Word reader is not loaded. Refresh and try again.");
+    const result = await mammoth.extractRawText({arrayBuffer: await file.arrayBuffer()});
+    return result.value.slice(0, 45000);
+  }
+  if(name.endsWith(".pdf")){
+    if(!window.pdfjsLib) throw new Error("PDF reader is not loaded. Refresh and try again.");
+    pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer()}).promise;
+    let output = "";
+    const pageLimit = Math.min(pdf.numPages, 30);
+    for(let pageNo = 1; pageNo <= pageLimit; pageNo++){
+      const page = await pdf.getPage(pageNo);
+      const content = await page.getTextContent();
+      output += "\n[Page " + pageNo + "]\n" + content.items.map(item => item.str).join(" ") + "\n";
+      if(output.length > 45000) break;
+    }
+    return output.slice(0, 45000);
+  }
+  throw new Error("Unsupported file type: " + file.name);
+}
+
+window.handleChatFiles = async fileList => {
+  const files = Array.from(fileList || []);
+  $("attachMenu").style.display = "none";
+  for(const file of files){
+    if(chatAttachments.length >= 5){ alert("You can attach up to 5 files at a time."); break; }
+    if(file.size > MAX_CHAT_FILE_SIZE){ alert(file.name + " is too large. Maximum size is 3 MB per file."); continue; }
+    if(chatAttachments.some(item => item.name === file.name && item.size === file.size)) continue;
+    try{
+      const isImage = file.type.startsWith("image/");
+      if(isImage){
+        const dataUrl = await readFileAsDataURL(file);
+        chatAttachments.push({name:file.name,size:file.size,kind:"image",mimeType:file.type,dataUrl});
+      } else {
+        const text = await extractChatFileText(file);
+        if(!text.trim()) throw new Error("No readable text found in " + file.name + ". Scanned PDFs need OCR, which is not enabled yet.");
+        chatAttachments.push({name:file.name,size:file.size,kind:"text",text});
+      }
+      renderAttachmentPreview();
+    } catch(error){ alert(error.message); }
+  }
+  ["chatFileInput","cameraInput","galleryInput"].forEach(id => { $(id).value = ""; });
+};
+
+window.handleChatKey = event=>{
+
+if(event.key==="Enter"&&!event.shiftKey){
+
+event.preventDefault();
+
+window.sendMessage();
+
+}
+
+};
+
+
+
+function escapePreviewHtml(value) {
+  return String(value || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function renderWritingPagePreview(text) {
+  const lines = String(text || "").replace(/\r/g, "").split("\n");
+  let html = "", inList = false, inTable = false, tableRows = 0;
+  const inlineFormat = (value) => escapePreviewHtml(String(value || "").trim())
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/__(.+?)__/g, "<strong>$1</strong>")
+    .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, "<em>$1</em>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>");
+  const closeList = () => { if (inList) { html += "</ul>"; inList = false; } };
+  const closeTable = () => { if (inTable) { html += "</tbody></table></div>"; inTable = false; tableRows = 0; } };
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || /^[-*_]{3,}$/.test(line)) { closeList(); closeTable(); continue; }
+    if (/^\|.*\|$/.test(line)) {
+      closeList();
+      const cells = line.split("|").slice(1, -1).map(x => x.trim());
+      if (cells.length && cells.every(x => /^:?-{3,}:?$/.test(x))) continue;
+      if (!inTable) {
+        html += '<div class="writing-table-scroll" role="region" aria-label="Scrollable document table" tabindex="0"><table class="writing-preview-table' + (cells.length > 3 ? ' wide' : '') + '"><tbody>';
+        inTable = true; tableRows = 0;
+      }
+      const tag = tableRows === 0 ? "th" : "td";
+      html += "<tr>" + cells.map(x => "<" + tag + ">" + inlineFormat(x) + "</" + tag + ">").join("") + "</tr>";
+      tableRows++;
+      continue;
+    }
+    closeTable();
+    const heading = line.match(/^(#{1,3})\s+(.+)$/);
+    if (heading) { closeList(); const level = Math.min(3, heading[1].length); html += "<h" + level + ">" + inlineFormat(heading[2]) + "</h" + level + ">"; continue; }
+    if (/^[-*•]\s+/.test(line)) {
+      if (!inList) { html += "<ul>"; inList = true; }
+      html += "<li>" + inlineFormat(line.replace(/^[-*•]\s+/, "")) + "</li>";
+      continue;
+    }
+    closeList();
+    const numbered = line.match(/^\d+[.)]\s+(.+)$/);
+    if (numbered) { html += "<p class=\"writing-preview-step\">" + inlineFormat(line) + "</p>"; continue; }
+    html += "<p>" + inlineFormat(line) + "</p>";
+  }
+  closeList(); closeTable();
+  return html;
+}
+
+let universalCreatorImage = null;
+let universalCreatorReference = null;
+
+function showUniversalCreatorImage(dataUrl, revisedPrompt) {
+  universalCreatorImage = dataUrl;
+  const result = document.getElementById("imageCreatorResult");
+  result.replaceChildren();
+  const img = document.createElement("img");
+  img.src = dataUrl;
+  img.alt = "Generated design preview";
+  img.style.cssText = "display:block;width:100%;height:auto;max-height:680px;object-fit:contain;border-radius:12px;border:1px solid #51436f;background:#fff";
+  result.appendChild(img);
+  const row = document.createElement("div");
+  row.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:10px";
+  const download = document.createElement("a");
+  download.href = dataUrl;
+  download.download = "maryamora-ai-design.png";
+  download.textContent = "⬇️ Download PNG";
+  download.className = "button";
+  download.style.cssText = "display:inline-block;padding:10px 14px;border-radius:8px;background:#6650a4;color:white;text-decoration:none";
+  row.appendChild(download);
+  result.appendChild(row);
+  if (revisedPrompt) document.getElementById("imageCreatorStatus").textContent = "Design ready. You can type another instruction to revise this same design.";
+  document.getElementById("reviseImageButton").disabled = false;
+}
+
+async function runUniversalImageAction(action, referenceImage) {
+  const prompt = document.getElementById("imagePrompt").value.trim();
+  if (!prompt) { document.getElementById("imageCreatorStatus").textContent = "Please describe the design first."; return; }
+  if (action === "edit_image" && !referenceImage) { document.getElementById("imageCreatorStatus").textContent = "Create or upload a reference design before revising."; return; }
+  const button = document.getElementById(action === "edit_image" ? "reviseImageButton" : "generateImageButton");
+  const status = document.getElementById("imageCreatorStatus");
+  button.disabled = true;
+  status.textContent = action === "edit_image" ? "Updating your design..." : "Creating your design...";
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ action, message: prompt, referenceImage: referenceImage || null, imageSize: document.getElementById("imageSize").value, imageQuality: "high" })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Image generation failed (HTTP " + response.status + ").");
+    if (!data.image) throw new Error("The image service returned no image.");
+    showUniversalCreatorImage(data.image, data.revisedPrompt || prompt);
+    universalCreatorReference = data.image;
+  } catch (error) {
+    status.textContent = "Design error: " + (error.message || "Please try again.");
+  } finally {
+    button.disabled = false;
+  }
+}
+
+window.generateUniversalImage = () => runUniversalImageAction("generate_image", null);
+window.reviseUniversalImage = () => runUniversalImageAction("edit_image", universalCreatorReference);
+window.loadImageReference = file => {
+  if (!file) return;
+  if (!/^image\/(png|jpeg|webp)$/.test(file.type)) { document.getElementById("imageCreatorStatus").textContent = "Please choose a PNG, JPG or WebP image."; return; }
+  if (file.size > 10 * 1024 * 1024) { document.getElementById("imageCreatorStatus").textContent = "Please choose an image under 10 MB."; return; }
+  const reader = new FileReader();
+  reader.onload = () => { universalCreatorReference = reader.result; document.getElementById("imageCreatorStatus").textContent = "Reference image loaded. Type how you want to change it, then tap Revise Design."; document.getElementById("reviseImageButton").disabled = false; };
+  reader.readAsDataURL(file);
+};
+
+let activeChatController = null;
+
+window.stopGeneration = ()=>{
+if(activeChatController) activeChatController.abort();
+};
+
+window.sendMessage = async()=>{
+
+  if(isSending) return;
+
+  const typedValue = $("prompt").value.trim();
+  const attachments = chatAttachments.slice();
+  if(!typedValue && attachments.length === 0) return;
+  const attachmentText = attachments.filter(item => item.kind === "text").map(item => "\n\n[Attached file: " + item.name + "]\n" + item.text).join("\n");
+  const value = (typedValue || "Please inspect the attached file(s) and explain their contents.") + attachmentText;
+  const imageAttachments = attachments.filter(item => item.kind === "image").map(item => ({name:item.name,mimeType:item.mimeType,dataUrl:item.dataUrl}));
+
+  if(!auth.currentUser){
+    $("chatStatus").textContent = "Please login first.";
+    return;
+  }
+
+  const selectedProvider = $("aiProvider").value;
+  isSending = true;
+  activeChatController = new AbortController();
+
+  const sendButton = $("sendButton");
+  const stopButton = $("stopButton");
+
+  sendButton.disabled = true;
+  sendButton.textContent = "Thinking...";
+  stopButton.style.display = "inline-block";
+
+  $("chatStatus").textContent =
+    selectedProvider === "gemini" ? "Google Gemini is thinking..." :
+    selectedProvider === "openai" ? "OpenAI is thinking..." :
+    "OpenRouter Free AI is generating...";
+
+  addChatMessage(value, "user");
+  $("prompt").value = "";
+  chatAttachments = [];
+  renderAttachmentPreview();
+
+  const loadingMessage = addChatMessage("Thinking... Please wait.", "ai");
+  let answer = "";
+
+  const updateAnswer = () => {
+    const isWriting = $("toolTitle").textContent === "AI Writing";
+    loadingMessage.textContent = answer
+      ? (isWriting ? cleanOfficeText(answer) : answer)
+      : "Thinking...";
+    $("messages").scrollTop = $("messages").scrollHeight;
+  };
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json, text/event-stream" },
+      body: JSON.stringify({
+        message: value,
+        history: chatHistory,
+        provider: selectedProvider,
+        attachments: imageAttachments
+      }),
+      signal: activeChatController.signal
+    });
+
+    const contentType = (response.headers.get("content-type") || "").toLowerCase();
+
+    if(!response.ok){
+      let errorMessage = "AI request failed (HTTP " + response.status + ").";
+      if(contentType.includes("json")){
+        const err = await response.json().catch(() => ({}));
+        errorMessage = err.error || err.message || errorMessage;
+      } else {
+        const bodyText = await response.text().catch(() => "");
+        if(bodyText) errorMessage = bodyText.slice(0, 500);
+      }
+      throw new Error(errorMessage);
+    }
+
+    if(selectedProvider === "openrouter" && contentType.includes("text/event-stream")){
+      if(!response.body) throw new Error("Streaming is not supported by this browser.");
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let streamFinished = false;
+
+      const processSSEBlock = (block) => {
+        const lines = block.split(/\r?\n/);
+        for(const line of lines){
+          const trimmed = line.trim();
+          if(!trimmed.startsWith("data:")) continue;
+
+          const payload = trimmed.slice(5).trim();
+          if(!payload || payload === "[DONE]") continue;
+
+          let event;
+          try {
+            event = JSON.parse(payload);
+          } catch(parseError) {
+            throw new Error("AI server sent an invalid streaming event.");
+          }
+
+          if(event.error) throw new Error(event.error);
+
+          if(typeof event.token === "string" && event.token){
+            answer += event.token;
+            updateAnswer();
+          }
+
+          if(event.done) streamFinished = true;
+        }
+      };
+
+      while(!streamFinished){
+        const result = await reader.read();
+        if(result.done) break;
+
+        buffer += decoder.decode(result.value, { stream: true });
+
+        let boundary;
+        while((boundary = buffer.search(/\r?\n\r?\n/)) !== -1){
+          const block = buffer.slice(0, boundary);
+          const separator = buffer.slice(boundary).match(/^\r?\n\r?\n/)[0];
+          buffer = buffer.slice(boundary + separator.length);
+          processSSEBlock(block);
+          if(streamFinished) break;
+        }
+      }
+
+      buffer += decoder.decode();
+      if(buffer.trim() && !streamFinished) processSSEBlock(buffer);
+
+      reader.releaseLock();
+
+      if(!answer.trim()){
+        throw new Error("OpenRouter returned no text. Please try again.");
+      }
+    } else {
+      // JSON fallback supports older deployments and non-streaming providers.
+      if(!contentType.includes("json")){
+        const raw = await response.text().catch(() => "");
+        throw new Error("Unexpected server response: " + (raw.slice(0, 300) || contentType || "unknown format"));
+      }
+
+      const data = await response.json();
+      answer = data.answer || data.text || data.reply || "";
+      if (data.truncated) {
+        $("chatStatus").textContent = "Warning: the AI reached its output limit. This draft may be incomplete; do not approve or use it until completed.";
+      }
+
+      if(!answer.trim()){
+        throw new Error(data.error || "AI response was empty.");
+      }
+
+      updateAnswer();
+    }
+
+    const isWritingResponse = $("toolTitle").textContent === "AI Writing";
+    if (isWritingResponse) answer = normalizeWritingPlaceholders(normalizeGeneratedWritingResponse(answer));
+    lastAIAnswer = answer;
+    const fileBar = $("officeExportToolbar");
+    if (isWritingResponse) {
+      loadingMessage.innerHTML = "";
+      const page = document.createElement("article");
+      page.className = "writing-document-page";
+      const previewOptions = getSafetyDocumentOptions();
+      const previewPalette = getSafetyDocumentPalette(previewOptions.theme);
+      page.style.setProperty("--doc-primary", "#" + previewPalette.primary);
+      page.style.setProperty("--doc-accent", "#" + previewPalette.accent);
+      page.style.setProperty("--doc-text", "#" + previewPalette.text);
+      const approvalEyes = previewOptions.eyes === "5" ? "5" : "4";
+      const previewBody = renderWritingPagePreview(removeGeneratedApprovalSection(answer));
+      page.innerHTML = '<div class="writing-page-brand">MARYAMORA AI · DOCUMENT PREVIEW</div><div class="writing-page-content">' + previewBody + buildApprovalWorkflowPreview(approvalEyes) + '</div><div class="writing-page-footer">DRAFT PREVIEW · Review all details before use</div>';
+      loadingMessage.appendChild(page);
+
+      const reviewPanel = document.createElement("div");
+      reviewPanel.className = "writing-review-panel";
+      reviewPanel.innerHTML = '<strong>Review your document</strong><p>Read the page above. If anything is missing or incorrect, type your changes below and ask AI to revise the complete document.</p>';
+      const correction = document.createElement("textarea");
+      correction.rows = 3;
+      correction.placeholder = "Type the correction you want...";
+      correction.className = "writing-correction-input";
+      const revise = document.createElement("button");
+      revise.type = "button"; revise.className = "small-btn"; revise.textContent = "✏️ Correct / Revise Document";
+      revise.onclick = () => {
+        const change = correction.value.trim();
+        if (!change) { correction.focus(); return; }
+        $("prompt").value = "Revise the complete document draft you just produced. Apply these corrections, preserve all correct information, and show the full revised document for review. Do not create or download a file yet.\n\nCorrections requested:\n" + change;
+        if (fileBar) { fileBar.style.display = "none"; fileBar.replaceChildren(); }
+        $("writingStatus").textContent = "Updating the draft. Review the new page before downloading.";
+        sendMessage();
+      };
+      const approve = document.createElement("button");
+      approve.type = "button"; approve.className = "small-btn"; approve.textContent = "✓ Document Checked – Show Download";
+      approve.onclick = () => {
+        if (!fileBar) return;
+        fileBar.replaceChildren();
+        fileBar.style.display = "flex";
+        const label = document.createElement("strong");
+        label.textContent = "Your document is ready. Choose a format to download:";
+        label.style.cssText = "display:block;width:100%;color:#c5a6ff;font-size:14px";
+        fileBar.appendChild(label);
+        [["📝 Download Word", "word"], ["📊 Download Excel", "excel"], ["📄 Download PDF", "pdf"]].forEach(([name, format]) => {
+          const button = document.createElement("button");
+          button.type = "button"; button.className = "small-btn"; button.textContent = name;
+          button.onclick = () => createOfficeFileFromAnswer(answer, format);
+          fileBar.appendChild(button);
+        });
+        fileBar.scrollIntoView({behavior:"smooth",block:"nearest"});
+      };
+      reviewPanel.append(correction, revise, approve);
+      loadingMessage.appendChild(reviewPanel);
+      if (fileBar) { fileBar.style.display = "none"; fileBar.replaceChildren(); }
+      $("writingStatus").textContent = "Draft ready. Review the page, request corrections if needed, then approve before downloading.";
+    } else {
+      const listenButton = document.createElement("button");
+      listenButton.type = "button"; listenButton.className = "small-btn";
+      listenButton.textContent = "🔊 Listen"; listenButton.onclick = () => speakText(answer);
+      loadingMessage.appendChild(document.createElement("br"));
+      loadingMessage.appendChild(listenButton);
+
+      const inlineExportBar = document.createElement("div");
+      inlineExportBar.className = "office-file-actions";
+      inlineExportBar.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;width:100%;";
+      const inlineExportLabel = document.createElement("div");
+      inlineExportLabel.textContent = "📁 Create a file from this answer:";
+      inlineExportLabel.style.cssText = "width:100%;color:#c5a6ff;font-size:14px;font-weight:600;";
+      inlineExportBar.appendChild(inlineExportLabel);
+      [["📝 Word", "word"], ["📊 Excel", "excel"], ["📄 PDF", "pdf"], ["📽️ PowerPoint", "pptx"]].forEach(([label, format]) => {
+        const button = document.createElement("button");
+        button.type = "button"; button.className = "small-btn"; button.textContent = label;
+        button.onclick = () => createOfficeFileFromAnswer(answer, format);
+        inlineExportBar.appendChild(button);
+      });
+      loadingMessage.appendChild(inlineExportBar);
+      if (fileBar) {
+        fileBar.replaceChildren(); fileBar.style.display = "flex";
+        const label = document.createElement("strong");
+        label.textContent = "Create a file from the latest AI answer:";
+        fileBar.appendChild(label);
+        [["📝 Download Word", "word"], ["📊 Download Excel", "excel"], ["📄 Save as PDF", "pdf"], ["📽️ Download PowerPoint", "pptx"]].forEach(([name, format]) => {
+          const button = document.createElement("button");
+          button.type = "button"; button.className = "small-btn"; button.textContent = name;
+          button.onclick = () => createOfficeFileFromAnswer(answer, format);
+          fileBar.appendChild(button);
+        });
+      }
+    }
+
+    if(voiceReplyEnabled) speakText(answer);
+
+    chatHistory.push({ role: "user", content: value });
+    chatHistory.push({ role: "assistant", content: answer });
+    if(chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+
+    const providerName =
+      selectedProvider === "gemini" ? "Google Gemini" :
+      selectedProvider === "openai" ? "OpenAI" : "OpenRouter Free AI";
+
+    $("chatStatus").textContent = "Response received from " + providerName + ".";
+    $("messages").scrollTop = $("messages").scrollHeight;
+
+  } catch(error) {
+    if(error.name === "AbortError"){
+      loadingMessage.textContent = answer || "Generation stopped.";
+      $("chatStatus").textContent = "Generation stopped.";
+    } else {
+      loadingMessage.textContent = "Sorry, something went wrong: " + error.message;
+      $("chatStatus").textContent = "Chat error: " + error.message;
+      console.error("MARYAMORA AI Chat error:", error);
+    }
+  } finally {
+    isSending = false;
+    activeChatController = null;
+    sendButton.disabled = false;
+    sendButton.textContent = "Send ↑";
+    stopButton.style.display = "none";
+    $("prompt").focus();
+  }
+};
+
+
+// =====================================
+// OFFICE EDITORS
+// =====================================
+
+window.openEditor = type=>{
+
+currentType = type;
+
+showPage("editor");
+
+$("editorTitle").textContent = type+" Editor";
+
+$("docName").value = "";
+$("wordContent").value = "";
+$("saveMsg").textContent = "";
+$("pptStatus").textContent = "";
+
+$("excelArea").style.display =
+type==="Excel"?"block":"none";
+
+$("pptArea").style.display =
+type==="PowerPoint"?"block":"none";
+
+$("wordContent").style.display =
+type==="Word"?"block":"none";
+
+$("wordDownload").style.display =
+type==="Word"?"inline-block":"none";
+
+
+if(type==="Excel"){
+
+excelData = Array.from(
+{length:10},
+()=>Array(5).fill("")
+);
+
+renderExcel();
+
+}
+
+
+if(type==="PowerPoint"){
+
+slides = [];
+
+$("slideTitle").value = "";
+$("slideText").value = "";
+
+renderSlides();
+
+}
+
+};
+
+
+window.closeEditor = ()=>{
+
+home();
+
+};
+
+
+// =====================================
+// EXCEL EDITOR
+// =====================================
+
+function columnName(index){
+
+let name = "";
+
+while(index>=0){
+
+name = String.fromCharCode(65+index%26)+name;
+index = Math.floor(index/26)-1;
+
+}
+
+return name;
+
+}
+
+
+function renderExcel(){
+
+const table = $("excelTable");
+
+table.replaceChildren();
+
+const columns = excelData[0]?.length||5;
+
+const header = document.createElement("tr");
+
+const first = document.createElement("th");
+first.textContent = "#";
+
+header.appendChild(first);
+
+for(let c=0;c<columns;c++){
+
+const th = document.createElement("th");
+
+th.textContent = columnName(c);
+
+header.appendChild(th);
+
+}
+
+table.appendChild(header);
+
+
+excelData.forEach((row,r)=>{
+
+const tr = document.createElement("tr");
+const th = document.createElement("th");
+
+th.textContent = r+1;
+
+tr.appendChild(th);
+
+
+row.forEach((value,c)=>{
+
+const td = document.createElement("td");
+const input = document.createElement("input");
+
+input.value = value;
+
+input.oninput = ()=>{
+
+excelData[r][c] = input.value;
+
+};
+
+td.appendChild(input);
+tr.appendChild(td);
+
+});
+
+table.appendChild(tr);
+
+});
+
+}
+
+
+window.addRow = ()=>{
+
+excelData.push(
+Array(excelData[0]?.length||5).fill("")
+);
+
+renderExcel();
+
+};
+
+
+window.addColumn = ()=>{
+
+excelData.forEach(row=>row.push(""));
+
+renderExcel();
+
+};
+
+
+window.downloadExcel = ()=>{
+
+if(typeof window.XLSX==="undefined"){
+
+alert("Excel library could not load. Refresh and try again.");
+
+return;
+
+}
+
+try{
+
+const sheet =
+XLSX.utils.aoa_to_sheet(excelData);
+
+const book =
+XLSX.utils.book_new();
+
+XLSX.utils.book_append_sheet(
+book,
+sheet,
+"Sheet1"
+);
+
+const filename =
+$("docName").value.trim()||"MARYAMORA";
+
+XLSX.writeFile(
+book,
+filename+".xlsx"
+);
+
+$("saveMsg").textContent =
+"Excel file prepared.";
+
+}catch(e){
+
+$("saveMsg").textContent =
+"Excel download failed: "+e.message;
+
+}
+
+};
+
+
+// =====================================
+// POWERPOINT SLIDES
+// =====================================
+
+window.addSlide = ()=>{
+
+const title =
+$("slideTitle").value.trim();
+
+const text =
+$("slideText").value.trim();
+
+
+if(!title&&!text){
+
+alert("Please enter slide title or content.");
+
+return;
+
+}
+
+
+slides.push({
+
+title:title||"New Slide",
+text:text
+
+});
+
+$("slideTitle").value = "";
+$("slideText").value = "";
+
+$("pptStatus").textContent = "";
+
+renderSlides();
+
+};
+
+
+function renderSlides(){
+
+const preview = $("slidePreview");
+
+preview.replaceChildren();
+
+
+if(slides.length===0){
+
+preview.textContent =
+"No slides yet. Add your first slide above.";
+
+return;
+
+}
+
+
+slides.forEach((s,i)=>{
+
+const box = document.createElement("div");
+
+box.className = "slide-card";
+
+const heading = document.createElement("h3");
+
+heading.textContent = "Slide "+(i+1);
+
+
+const title = document.createElement("input");
+
+title.value = s.title;
+title.placeholder = "Slide title";
+
+title.oninput = ()=>{
+
+slides[i].title = title.value;
+
+};
+
+
+const content = document.createElement("textarea");
+
+content.rows = 5;
+content.value = s.text;
+content.placeholder = "Slide content";
+
+content.oninput = ()=>{
+
+slides[i].text = content.value;
+
+};
+
+
+const actions = document.createElement("div");
+
+actions.className = "slide-actions";
+
+
+const remove = document.createElement("button");
+
+remove.className = "small-btn";
+remove.textContent = "🗑️ Delete Slide";
+
+remove.onclick = ()=>{
+
+slides.splice(i,1);
+
+renderSlides();
+
+};
+
+
+const up = document.createElement("button");
+
+up.className = "small-btn";
+up.textContent = "↑ Move Up";
+up.disabled = i===0;
+
+up.onclick = ()=>{
+
+if(i===0)return;
+
+const previous = slides[i-1];
+
+slides[i-1] = slides[i];
+slides[i] = previous;
+
+renderSlides();
+
+};
+
+
+const down = document.createElement("button");
+
+down.className = "small-btn";
+down.textContent = "↓ Move Down";
+
+down.disabled = i===slides.length-1;
+
+down.onclick = ()=>{
+
+if(i>=slides.length-1)return;
+
+const next = slides[i+1];
+
+slides[i+1] = slides[i];
+slides[i] = next;
+
+renderSlides();
+
+};
+
+
+actions.append(remove,up,down);
+
+box.append(
+heading,
+title,
+content,
+actions
+);
+
+preview.appendChild(box);
+
+});
+
+}
+
+
+// =====================================
+// POWERPOINT DOWNLOAD
+// =====================================
+
+window.downloadPPT = async()=>{
+
+const button = $("pptDownloadButton");
+const status = $("pptStatus");
+
+
+if(!slides.length){
+
+alert("Please add at least one slide.");
+
+return;
+
+}
+
+
+try{
+
+button.disabled = true;
+
+button.textContent =
+"Preparing PowerPoint...";
+
+status.textContent =
+"Checking PowerPoint engine...";
+
+
+const PptxConstructor =
+await loadPptxLibrary();
+
+
+if(typeof PptxConstructor!=="function"){
+
+throw new Error("PowerPoint constructor is not available.");
+
+}
+
+
+status.textContent =
+"Creating presentation...";
+
+
+const pptx =
+new PptxConstructor();
+
+
+pptx.layout = "LAYOUT_WIDE";
+
+pptx.author = "MARYAMORA AI";
+
+pptx.subject = "Presentation";
+
+pptx.title =
+$("docName").value.trim()||
+"MARYAMORA Presentation";
+
+
+pptx.theme = {
+
+headFontFace:"Arial",
+bodyFontFace:"Arial",
+lang:"en-US"
+
+};
+
+
+slides.forEach((s,i)=>{
+
+const slide =
+pptx.addSlide();
+
+
+slide.background = {
+
+color:"111827"
+
+};
+
+
+slide.addText(
+
+s.title||"Untitled Slide",
+
+{
+
+x:0.7,
+y:0.8,
+w:11.8,
+h:1.1,
+
+fontFace:"Arial",
+fontSize:30,
+
+color:"B99AFF",
+
+bold:true,
+
+valign:"mid"
+
+}
+
+);
+
+
+if(s.text){
+
+slide.addText(
+
+s.text,
+
+{
+
+x:0.8,
+y:2.2,
+w:11.3,
+h:4.3,
+
+fontFace:"Arial",
+fontSize:21,
+
+color:"FFFFFF",
+
+valign:"top",
+
+fit:"shrink"
+
+}
+
+);
+
+}
+
+
+slide.addText(
+
+"MARYAMORA AI | "+(i+1),
+
+{
+
+x:0.7,
+y:6.9,
+w:11.5,
+h:0.3,
+
+fontSize:10,
+
+color:"B99AFF"
+
+}
+
+);
+
+});
+
+
+status.textContent =
+"Generating PowerPoint file...";
+
+
+const filename =
+($("docName").value.trim()||"MARYAMORA")
+.replace(/[\\/:*?"<>|]/g,"_");
+
+
+await pptx.writeFile({
+
+fileName:filename+".pptx"
+
+});
+
+
+status.textContent =
+"✅ PowerPoint downloaded successfully!";
+
+
+}catch(e){
+
+console.error("PowerPoint error:",e);
+
+status.textContent =
+"❌ Download failed: "+(e.message||e);
+
+alert(
+"PowerPoint download failed: "+(e.message||e)
+);
+
+}finally{
+
+button.disabled = false;
+
+button.textContent =
+"⬇️ Download PowerPoint (.pptx)";
+
+}
+
+};
+
+
+// =====================================
+// WORD DOWNLOAD
+// =====================================
+
+window.downloadWord = ()=>{
+
+const text =
+$("wordContent").value;
+
+
+if(!text.trim()){
+
+alert("Write your document first.");
+
+return;
+
+}
+
+
+const blob = new Blob(
+
+["\ufeff",text],
+
+{
+
+type:"application/msword"
+
+}
+
+);
+
+
+const url =
+URL.createObjectURL(blob);
+
+const a =
+document.createElement("a");
+
+
+a.href = url;
+
+a.download =
+($("docName").value.trim()||"MARYAMORA")+".doc";
+
+
+document.body.appendChild(a);
+
+a.click();
+
+a.remove();
+
+
+setTimeout(()=>{
+
+URL.revokeObjectURL(url);
+
+},2000);
+
+};
+
+
+// =====================================
+// SAVE DOCUMENTS TO FIRESTORE
+// =====================================
+
+window.saveDoc = async()=>{
+
+const user =
+auth.currentUser;
+
+
+if(!user){
+
+$("saveMsg").textContent =
+"Please login first.";
+
+return;
+
+}
+
+
+const title =
+$("docName").value.trim();
+
+
+if(!title){
+
+$("saveMsg").textContent =
+"Enter document name.";
+
+return;
+
+}
+
+
+let content = "";
+
+
+if(currentType==="Excel"){
+
+content = JSON.stringify(excelData);
+
+}else if(currentType==="PowerPoint"){
+
+content = JSON.stringify(slides);
+
+}else{
+
+content = $("wordContent").value;
+
+}
+
+
+try{
+
+$("saveMsg").textContent =
+"Saving document...";
+
+
+const createdAt = Date.now();
+const backupName =
+  createdAt + "_" +
+  safeStorageFilename(title) + "_" +
+  currentType.toLowerCase() + ".json";
+const storagePath = user.uid + "/" + backupName;
+const backupBlob = new Blob(
+  [JSON.stringify({
+    title,
+    content,
+    type: currentType,
+    createdAt
+  }, null, 2)],
+  { type: "application/json" }
+);
+
+// Store a private cloud backup in Supabase Storage.
+const storageClient = await ensureSupabase();
+const { error: storageError } = await storageClient.storage
+  .from("user-files")
+  .upload(storagePath, backupBlob, {
+    contentType: "application/json",
+    cacheControl: "3600",
+    upsert: false
+  });
+
+if (storageError) throw storageError;
+
+// Keep the existing Firestore document record for the current My Documents editor.
+await addDoc(
+  collection(
+    db,
+    "users",
+    user.uid,
+    "documents"
+  ),
+  {
+    title,
+    content,
+    type: currentType,
+    createdAt,
+    storagePath
+  }
+);
+
+$("saveMsg").textContent =
+  "✅ Saved to your account and private cloud storage!";
+if ($("cloudFileList")) await loadCloudFiles();
+
+
+}catch(e){
+
+$("saveMsg").textContent =
+"Save failed: "+e.message;
+
+}
+
+};
+
+
+// =====================================
+// MY DOCUMENTS
+// =====================================
+
+window.loadDocs = async()=>{
+
+const user =
+auth.currentUser;
+
+
+if(!user)return;
+
+
+showPage("docs");
+loadCloudFiles();
+
+$("docList").textContent =
+"Loading documents...";
+
+
+try{
+
+const q = query(
+
+collection(
+db,
+"users",
+user.uid,
+"documents"
+),
+
+orderBy(
+"createdAt",
+"desc"
+)
+
+);
+
+
+const result =
+await getDocs(q);
+
+
+$("docList").replaceChildren();
+
+
+if(result.empty){
+
+$("docList").textContent =
+"No documents saved.";
+
+return;
+
+}
+
+
+result.forEach(item=>{
+
+const d = item.data();
+
+
+const row =
+document.createElement("div");
+
+row.className = "saved";
+
+
+const name =
+document.createElement("span");
+
+name.textContent =
+d.type+" - "+d.title+" ";
+
+
+const open =
+document.createElement("button");
+
+open.textContent = "Open";
+
+
+open.onclick = ()=>{
+
+openEditor(d.type);
+
+$("docName").value = d.title||"";
+
+
+if(d.type==="Word"){
+
+$("wordContent").value =
+d.content||"";
+
+}
+
+
+if(d.type==="Excel"){
+
+try{
+
+const savedData =
+JSON.parse(d.content);
+
+if(Array.isArray(savedData)&&savedData.length){
+
+excelData = savedData;
+
+renderExcel();
+
+}
+
+}catch(e){
+
+$("saveMsg").textContent =
+"Could not open Excel document.";
+
+}
+
+}
+
+
+if(d.type==="PowerPoint"){
+
+try{
+
+const savedSlides =
+JSON.parse(d.content);
+
+if(Array.isArray(savedSlides)){
+
+slides = savedSlides;
+
+renderSlides();
+
+}
+
+}catch(e){
+
+$("saveMsg").textContent =
+"Could not open presentation.";
+
+}
+
+}
+
+};
+
+
+row.append(
+name,
+open
+);
+
+
+$("docList").appendChild(row);
+
+});
+
+
+}catch(e){
+
+$("docList").textContent =
+"Could not load documents: "+e.message;
+
+}
+
+};
+
+
+// =====================================
+// PRIVATE SUPABASE STORAGE FILES
+// =====================================
+
+function safeStorageFilename(name) {
+  const cleaned = String(name || "file")
+    .normalize("NFKC")
+    .replace(/[\\/:*?"<>|#%{}^~\\[\\]`]/g, "_")
+    .replace(/\\s+/g, "_")
+    .slice(0, 150);
+  return cleaned || "file";
+}
+
+window.uploadCloudFile = async () => {
+  const user = auth.currentUser;
+  const input = $("cloudFileInput");
+  const button = $("cloudUploadButton");
+  const file = input?.files?.[0];
+
+  if (!user) {
+    $("cloudFileStatus").textContent = "Please login first.";
+    return;
+  }
+  if (!file) {
+    $("cloudFileStatus").textContent = "Please choose a file first.";
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    $("cloudFileStatus").textContent = "File is larger than the 10 MB bucket limit.";
+    return;
+  }
+
+  const filename = Date.now() + "_" + safeStorageFilename(file.name);
+  const storagePath = user.uid + "/" + filename;
+
+  try {
+    button.disabled = true;
+    $("cloudFileStatus").textContent = "Uploading file...";
+
+    const storageClient = await ensureSupabase();
+    const { error } = await storageClient.storage
+      .from("user-files")
+      .upload(storagePath, file, {
+        cacheControl: "3600",
+        upsert: false,
+        contentType: file.type || "application/octet-stream"
+      });
+
+    if (error) throw error;
+
+    $("cloudFileStatus").textContent = "✅ File uploaded to your private account.";
+    input.value = "";
+    await loadCloudFiles();
+  } catch (error) {
+    console.error("Supabase upload error:", error);
+    $("cloudFileStatus").textContent =
+      "Upload failed: " + (error.message || String(error));
+  } finally {
+    button.disabled = false;
+  }
+};
+
+window.loadCloudFiles = async () => {
+  const user = auth.currentUser;
+  const list = $("cloudFileList");
+  if (!user || !list) return;
+
+  list.textContent = "Loading cloud files...";
+
+  try {
+    const storageClient = await ensureSupabase();
+    const { data, error } = await storageClient.storage
+      .from("user-files")
+      .list(user.uid, {
+        limit: 100,
+        sortBy: { column: "created_at", order: "desc" }
+      });
+
+    if (error) throw error;
+
+    list.replaceChildren();
+
+    const files = (data || []).filter(item => item && item.name);
+    if (!files.length) {
+      list.textContent = "No cloud files uploaded yet.";
+      return;
+    }
+
+    files.forEach(item => {
+      const path = user.uid + "/" + item.name;
+      const row = document.createElement("div");
+      row.className = "saved";
+
+      const name = document.createElement("span");
+      name.textContent = item.name;
+
+      const download = document.createElement("button");
+      download.type = "button";
+      download.textContent = "⬇️ Download";
+      download.onclick = () => downloadCloudFile(path, item.name);
+
+      row.append(name, download);
+      list.appendChild(row);
+    });
+  } catch (error) {
+    console.error("Supabase list error:", error);
+    list.textContent = "Could not load cloud files: " + (error.message || String(error));
+  }
+};
+
+window.downloadCloudFile = async (storagePath, filename) => {
+  const user = auth.currentUser;
+  if (!user) {
+    $("cloudFileStatus").textContent = "Please login first.";
+    return;
+  }
+
+  try {
+    $("cloudFileStatus").textContent = "Preparing download...";
+    const storageClient = await ensureSupabase();
+    const { data, error } = await storageClient.storage
+      .from("user-files")
+      .download(storagePath);
+
+    if (error) throw error;
+
+    const url = URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename || "download";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000);
+
+    $("cloudFileStatus").textContent = "✅ Download started.";
+  } catch (error) {
+    console.error("Supabase download error:", error);
+    $("cloudFileStatus").textContent =
+      "Download failed: " + (error.message || String(error));
+  }
+};
+
+
+// =====================================
+// VOICE INPUT AND SPEECH REPLY
+// Uses browser speech features; no paid voice API.
+// Availability and voice choices depend on the device/browser.
+// =====================================
+
+
+// Dedicated voice typing for the AI Writing text area.
+// Android Chrome is more reliable with one recognition session per spoken phrase.
+let writingRecognition = null;
+let writingVoiceActive = false;
+let writingVoiceBase = "";
+let writingVoiceFinal = "";
+let writingVoiceStart = 0;
+let writingVoiceEnd = 0;
+
+window.startWritingVoiceTyping = () => {
+  const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const status = $("writingVoiceStatus");
+  const field = $("writingDetails");
+  const micButton = $("writingMicButton");
+  const stopButton = $("writingStopButton");
+
+  if (!field) {
+    if (status) status.textContent = "Writing box was not found. Refresh the page and try again.";
+    return;
+  }
+  if (!window.isSecureContext) {
+    if (status) status.textContent = "Microphone requires a secure HTTPS connection. Open the website using https://.";
+    return;
+  }
+  if (!SpeechRecognitionAPI) {
+    if (status) status.textContent = "Speech recognition is not supported by this browser. Please open MARYAMORA AI in the latest Google Chrome.";
+    return;
+  }
+  if (writingVoiceActive && writingRecognition) {
+    writingRecognition.stop();
+    return;
+  }
+
+  writingVoiceBase = field.value || "";
+  writingVoiceStart = typeof field.selectionStart === "number" ? field.selectionStart : writingVoiceBase.length;
+  writingVoiceEnd = typeof field.selectionEnd === "number" ? field.selectionEnd : writingVoiceStart;
+  writingVoiceFinal = "";
+
+  const language = $("writingVoiceLanguage")?.value || "en-US";
+  const separator = writingVoiceStart > 0 &&
+    !/\s$/.test(writingVoiceBase.slice(0, writingVoiceStart)) ? " " : "";
+
+  try {
+    const recognitionInstance = new SpeechRecognitionAPI();
+    writingRecognition = recognitionInstance;
+    recognitionInstance.lang = language;
+    recognitionInstance.interimResults = true;
+    // continuous=false is more stable on Android Chrome; users can tap again for another phrase.
+    recognitionInstance.continuous = false;
+    recognitionInstance.maxAlternatives = 1;
+
+    recognitionInstance.onstart = () => {
+      writingVoiceActive = true;
+      if (micButton) {
+        micButton.textContent = "🎙️ Listening...";
+        micButton.disabled = true;
+      }
+      if (stopButton) stopButton.style.display = "inline-block";
+      if (status) status.textContent = "Listening in " + language + ". Speak clearly now.";
+    };
+
+    recognitionInstance.onresult = event => {
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result[0]?.transcript || "";
+        if (result.isFinal) writingVoiceFinal += transcript;
+        else interim += transcript;
+      }
+
+      const spoken = (writingVoiceFinal + interim).trim();
+      const before = writingVoiceBase.slice(0, writingVoiceStart);
+      const after = writingVoiceBase.slice(writingVoiceEnd);
+      const joiner = separator && spoken ? separator : "";
+      field.value = before + joiner + spoken + after;
+
+      const cursor = (before + joiner + spoken).length;
+      try {
+        field.setSelectionRange(cursor, cursor);
+      } catch (_) {}
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+
+    recognitionInstance.onerror = event => {
+      const messages = {
+        "not-allowed": "Microphone access is blocked. Allow microphone permission for Chrome in Android Settings.",
+        "service-not-allowed": "Speech recognition service is blocked or unavailable. Check your internet connection and try Chrome.",
+        "audio-capture": "No microphone was detected. Check your phone microphone and try again.",
+        "no-speech": "No speech detected. Tap Speak to Type and speak a little louder.",
+        "network": "Speech recognition network error. Check your internet connection and try again.",
+        "aborted": "Voice typing was stopped."
+      };
+      if (status) status.textContent = messages[event.error] || ("Voice typing error: " + (event.error || "unknown error") + ".");
+    };
+
+    recognitionInstance.onend = () => {
+      writingVoiceActive = false;
+      if (micButton) {
+        micButton.textContent = "🎤 Speak to Type";
+        micButton.disabled = false;
+      }
+      if (stopButton) stopButton.style.display = "none";
+      if (status && writingVoiceFinal.trim()) {
+        status.textContent = "Voice captured. You can continue speaking or edit the text before improving it.";
+      } else if (status && !status.textContent.startsWith("Microphone") &&
+                 !status.textContent.startsWith("Speech recognition") &&
+                 !status.textContent.startsWith("Voice typing error") &&
+                 !status.textContent.startsWith("No speech") &&
+                 !status.textContent.startsWith("Speech recognition network")) {
+        status.textContent = "Voice typing stopped. Tap Speak to Type to dictate another phrase.";
+      }
+      if (writingRecognition === recognitionInstance) writingRecognition = null;
+    };
+
+    if (status) status.textContent = "Starting microphone...";
+    recognitionInstance.start();
+  } catch (error) {
+    writingVoiceActive = false;
+    writingRecognition = null;
+    if (status) status.textContent = "Could not start voice typing: " + (error?.message || String(error)) + ". Close other microphone apps and try again.";
+    if (micButton) {
+      micButton.textContent = "🎤 Speak to Type";
+      micButton.disabled = false;
+    }
+    if (stopButton) stopButton.style.display = "none";
+  }
+};
+
+window.stopWritingVoiceTyping = () => {
+  if (writingRecognition) {
+    try { writingRecognition.stop(); }
+    catch (error) {
+      const status = $("writingVoiceStatus");
+      if (status) status.textContent = "Could not stop voice typing: " + (error?.message || String(error));
+    }
+  }
+};
+
+let recognition = null;
+let isListening = false;
+let voiceReplyEnabled = false;
+
+function setVoiceStatus(message) {
+  const status = $("voiceStatus");
+  if (status) status.textContent = message;
+}
+
+function toggleVoiceReply() {
+  voiceReplyEnabled = !voiceReplyEnabled;
+  const button = $("voiceToggle");
+  if (button) {
+    button.textContent = voiceReplyEnabled ? "🔊 Voice reply on" : "🔇 Voice reply off";
+    button.style.background = voiceReplyEnabled ? "#493477" : "#39334d";
+  }
+  if (!voiceReplyEnabled && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  setVoiceStatus(voiceReplyEnabled ? "Voice replies are on." : "Voice replies are off.");
+}
+
+function getPreferredVoice(language, gender) {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  const langPrefix = language.split("-")[0].toLowerCase();
+  const matching = voices.filter(v => (v.lang || "").toLowerCase().startsWith(langPrefix));
+  const pool = matching.length ? matching : voices;
+  const genderTerms = gender === "female"
+    ? /female|woman|zira|samantha|susan|karen|google हिन्दी|heera|lekha/i
+    : /male|man|david|mark|daniel|alex|ravi|google हिन्दी/i;
+  return pool.find(v => genderTerms.test(v.name || "")) || pool[0] || null;
+}
+
+function speakText(text) {
+  if (!("speechSynthesis" in window)) {
+    setVoiceStatus("Speech playback is not supported by this browser.");
+    return;
+  }
+  const cleanText = String(text || "").trim();
+  if (!cleanText) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(cleanText);
+  const language = $("voiceLanguage")?.value || "hi-IN";
+  const gender = $("voiceGender")?.value || "female";
+  utterance.lang = language;
+  const voice = getPreferredVoice(language, gender);
+  if (voice) utterance.voice = voice;
+  utterance.rate = 1;
+  utterance.onstart = () => setVoiceStatus("Playing AI voice reply...");
+  utterance.onend = () => setVoiceStatus("Voice reply finished.");
+  utterance.onerror = () => setVoiceStatus("Could not play this voice. Try another device voice.");
+  window.speechSynthesis.speak(utterance);
+}
+
+function toggleVoiceInput() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    setVoiceStatus("Voice input is not supported here. Try Chrome on Android or a supported browser.");
+    return;
+  }
+  if (isListening && recognition) {
+    recognition.stop();
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.lang = $("voiceLanguage")?.value || "hi-IN";
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.onstart = () => {
+    isListening = true;
+    $("micButton").textContent = "⏹ Stop listening";
+    setVoiceStatus("Listening... Speak now.");
+  };
+  recognition.onresult = event => {
+    let transcript = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      transcript += event.results[i][0].transcript;
+    }
+    $("prompt").value = transcript.trim();
+  };
+  recognition.onerror = event => {
+    setVoiceStatus("Voice input error: " + (event.error || "unknown error"));
+  };
+  recognition.onend = () => {
+    isListening = false;
+    $("micButton").textContent = "🎤 Speak";
+    if ($("prompt").value.trim()) setVoiceStatus("Voice captured. Press Send to ask MARYAMORA AI.");
+  };
+  try {
+    recognition.start();
+  } catch (error) {
+    isListening = false;
+    $("micButton").textContent = "🎤 Speak";
+    setVoiceStatus("Could not start microphone: " + error.message);
+  }
+}
+
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = () => {};
+}
+
+
+// =====================================
+// MARYAMORA OFFICE WORKSPACE
+// =====================================
+window.openCreateCenter = () => showPage("createCenter");
+window.openDocumentChat = () => showPage("documentChatPanel");
+window.documentChatPrompt = (text) => {
+  tool("AI Chat");
+  $("prompt").value = text;
+  $("prompt").focus();
+};
+window.openOfficePlanner = async () => {
+  showPage("officePlanner");
+  await loadOfficePlans();
+};
+
+const officePlanTypes = {
+  task: { list: "planTaskList", title: "title", date: "date", extra: "priority" },
+  roster: { list: "planRosterList", title: "staff", date: "date", extra: "duty" },
+  ppm: { list: "planPpmList", title: "equipment", date: "date", extra: "owner" },
+  checklist: { list: "planChecklistList", title: "item", date: "", extra: "area" },
+  project: { list: "planProjectList", title: "project", date: "due", extra: "status" }
+};
+
+window.addOfficePlan = async (type) => {
+  const user = auth.currentUser;
+  const cfg = officePlanTypes[type];
+  if (!user || !cfg) return;
+  const values = {
+    task: { title: $("planTaskTitle").value.trim(), date: $("planTaskDate").value, priority: $("planTaskPriority").value },
+    roster: { staff: $("planStaffName").value.trim(), duty: $("planStaffDuty").value.trim(), date: $("planStaffDate").value },
+    ppm: { equipment: $("planPpmEquipment").value.trim(), owner: $("planPpmOwner").value.trim(), date: $("planPpmDate").value },
+    checklist: { item: $("planCheckTitle").value.trim(), area: $("planCheckArea").value.trim() },
+    project: { project: $("planProjectTitle").value.trim(), due: $("planProjectDue").value, status: $("planProjectStatus").value }
+  }[type];
+  if (!values || !values[cfg.title]) {
+    $("officePlanStatus").textContent = "Please enter the required name or title.";
+    return;
+  }
+  try {
+    $("officePlanStatus").textContent = "Saving...";
+    await addDoc(collection(db, "users", user.uid, "office_planning"), {
+      type, ...values, createdAt: Date.now(), completed: false
+    });
+    $("officePlanStatus").textContent = "✅ Saved to your account.";
+    const clearIds = {
+      task: ["planTaskTitle", "planTaskDate"],
+      roster: ["planStaffName", "planStaffDuty", "planStaffDate"],
+      ppm: ["planPpmEquipment", "planPpmDate", "planPpmOwner"],
+      checklist: ["planCheckTitle", "planCheckArea"],
+      project: ["planProjectTitle", "planProjectDue"]
+    }[type];
+    clearIds.forEach(id => { $(id).value = ""; });
+    await loadOfficePlans();
+  } catch (error) {
+    console.error("Office planning save error:", error);
+    $("officePlanStatus").textContent = "Save failed: " + (error.message || String(error));
+  }
+};
+
+window.loadOfficePlans = async () => {
+  const user = auth.currentUser;
+  if (!user) return;
+  $("officePlanStatus").textContent = "Loading your plans...";
+  try {
+    const q = query(collection(db, "users", user.uid, "office_planning"), orderBy("createdAt", "desc"));
+    const snap = await getDocs(q);
+    Object.values(officePlanTypes).forEach(cfg => $(cfg.list).replaceChildren());
+    snap.forEach(docSnap => {
+      const item = docSnap.data();
+      const cfg = officePlanTypes[item.type];
+      if (!cfg) return;
+      const card = document.createElement("div");
+      card.className = "office-item";
+      const heading = document.createElement("b");
+      heading.textContent = item.title || item.staff || item.equipment || item.item || item.project || "Office item";
+      const detail = document.createElement("p");
+      detail.className = "office-muted";
+      const detailParts = [];
+      if (item.date || item.due) detailParts.push("Date: " + (item.date || item.due));
+      if (item.priority) detailParts.push("Priority: " + item.priority);
+      if (item.duty) detailParts.push("Duty: " + item.duty);
+      if (item.owner) detailParts.push("Assigned: " + item.owner);
+      if (item.area) detailParts.push("Area: " + item.area);
+      if (item.status) detailParts.push("Status: " + item.status);
+      detail.textContent = detailParts.join(" • ");
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Saved record";
+      remove.disabled = true;
+      remove.style.background = "#39334d";
+      card.append(heading, detail, remove);
+      $(cfg.list).appendChild(card);
+    });
+    $("officePlanStatus").textContent = snap.empty ? "No planning records yet. Add your first item above." : "✅ Your planning records are loaded.";
+  } catch (error) {
+    console.error("Office planning load error:", error);
+    $("officePlanStatus").textContent = "Could not load plans: " + (error.message || String(error));
+  }
+};
+
+
+// =====================================
+// CHAT RESPONSE -> OFFICE FILE EXPORT
+// =====================================
+function officeSafeFilename(value) {
+  return (value || "MARYAMORA-AI-Document").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 70) || "MARYAMORA-AI-Document";
+}
+
+function officeDownloadBlob(blob, filename) {
+  // Keep the object URL alive long enough for mobile browsers (especially Android)
+  // to finish handing the generated file to the download manager.
+  const safeBlob = blob instanceof Blob
+    ? new Blob([blob], { type: blob.type || "application/octet-stream" })
+    : new Blob([blob], { type: "application/octet-stream" });
+  const url = URL.createObjectURL(safeBlob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  setTimeout(() => {
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, 60000);
+}
+
+async function loadDocxLibrary() {
+  if (window.docx && window.docx.Document && window.docx.Packer) return window.docx;
+  if (window.__maryamoraDocxLoading) return window.__maryamoraDocxLoading;
+  window.__maryamoraDocxLoading = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js";
+    script.onload = () => {
+      if (window.docx && window.docx.Document && window.docx.Packer) resolve(window.docx);
+      else reject(new Error("DOCX library loaded, but its API was not found."));
+    };
+    script.onerror = () => reject(new Error("Could not load the DOCX library. Check your internet connection and try again."));
+    document.head.appendChild(script);
+  });
+  return window.__maryamoraDocxLoading;
+}
+
+function getSafetyDocumentOptions() {
+  const read = (id, fallback) => { const el = document.getElementById(id); return el && el.value ? el.value : fallback; };
+  return {
+    type: read("safetyDocType", "auto"),
+    eyes: read("safetyApprovalEyes", "5"),
+    theme: read("safetyColorTheme", "navy")
+  };
+}
+function buildApprovalWorkflowPreview(eyes) {
+  const roles = eyes === "5" ? ["Prepared By", "Independent Technical Checker", "Independent Reviewer", "HSE / Safety Approver", "Authorized Approver / Document Issuer"] : ["Prepared By", "Independent Checker"];
+  const rows = roles.map((role, index) => `<tr><td>${index + 1}. ${role}</td><td></td><td></td><td></td><td>Pending</td></tr>`).join("");
+  return `<section class="writing-approval-workflow"><h2>Document Review &amp; Approval (${eyes}-Eyes Workflow)</h2><p class="approval-note">Complete each field by the named, authorized person. This draft does not represent approval.</p><div class="approval-table-wrap"><table class="approval-table"><thead><tr><th>Approval Role</th><th>Name</th><th>Signature</th><th>Date</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+function normalizeGeneratedWritingResponse(markdown) {
+  let text = String(markdown || "").replace(/\r/g, "").trim();
+  // Remove conversational preambles and closing offers that some models add despite document-only instructions.
+  text = text.replace(/^(?:\s*(?:hello!?|hi!?)[^\n]*\n+)?\s*(?:(?:here(?:'s| is)\s+(?:a |the )?(?:comprehensive[, ]+)?(?:professional )?(?:draft|document|standard operating procedure)[^\n]*|i would be happy to help[^\n]*|i can help you[^\n]*|sure[,!]?[^\n]*|a comprehensive[, ]+professional[^\n]*|since this is a critical document[^\n]*)\n+)+/i, "");
+  const firstHeading = text.search(/^(?:#{1,3}\s+|\d+[.)]\s+)(?:document control|purpose|scope|references|roles|responsibilities|safety|tools|pre-start|procedure|daily operations|standard operating procedure|data center)/im);
+  if (firstHeading > 0 && /^(?:hello|i would be happy|since this|a comprehensive|how would you like|let me know)/i.test(text)) text = text.slice(firstHeading);
+  text = text.replace(/\n{3,}/g, "\n\n");
+  // Repair common icon/word collisions without changing the underlying instruction.
+  text = text.replace(/🔒(?=[A-Za-z])/g, "🔒 ").replace(/☎(?=[A-Za-z])/g, "☎ ").replace(/🦺(?=[A-Za-z])/g, "🦺 ");
+  text = text.replace(/\n(?:How would you like to proceed\?|Let me know your requirements!?)[\s\S]*$/i, "");
+  // If the model still starts with a meta-introduction, discard it and begin at the first real document heading.
+  const realHeading = text.search(/^(?:#{1,6}\s*)?(?:STANDARD OPERATING PROCEDURE|METHOD OF PROCEDURE|EMERGENCY OPERATING PROCEDURE|RISK ASSESSMENT|\d+[.)]\s+(?:DOCUMENT CONTROL|PURPOSE|SCOPE|REFERENCES|ROLES|RESPONSIBILITIES|SAFETY|PROCEDURE|DAILY OPERATIONS))/im);
+  if (realHeading > 0 && /^(?:here is|here's|hello|i would be happy|a comprehensive|since this|this document|below is)/i.test(text)) text = text.slice(realHeading);
+  return text.trim();
+}
+
+function removeGeneratedApprovalSection(markdown) {
+  let text = String(markdown || "").replace(/\r/g, "");
+  // AI-authored approval/sign-off sections are never exported. The application
+  // creates the single controlled approval table after the document body.
+  const patterns = [
+    /(?:^|\n)\s{0,3}(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:DOCUMENT\s+CONTROL\s+AND\s+APPROVALS?|DOCUMENT\s+REVIEW\s*(?:&|AND)\s*APPROVAL|REVIEW\s*(?:&|AND)\s*APPROVAL|APPROVAL\s*(?:&|AND)\s*(?:SIGN[- ]?OFF|CONTROL|RECORDS?)|5[- ]EYES\s+APPROVAL(?:\s+WORKFLOW)?)(?:[^\n]*)/i,
+    /(?:^|\n)\s{0,3}(?:#{1,6}\s*)?(?:PREPARED\s+BY|INDEPENDENT\s+TECHNICAL\s+CHECKER|INDEPENDENT\s+REVIEWER|HSE\s*\/\s*SAFETY\s+APPROVER|AUTHORIZED\s+APPROVER\s*\/\s*DOCUMENT\s+ISSUER)\s*:/i
+  ];
+  let cut = -1;
+  for (const pattern of patterns) {
+    const match = pattern.exec(text);
+    if (match && (cut < 0 || match.index < cut)) cut = match.index;
+  }
+  if (cut >= 0) text = text.slice(0, cut);
+  // Remove approval table fragments if they occur as a Markdown table without a heading.
+  text = text.replace(/(?:^|\n)\s*\|?\s*(?:5-Eyes Approval Role|Approval Role)\s*\|[^\n]*(?:\n[^\n]*){1,7}/i, "\n");
+  return text.trim();
+}
+
+function normalizeSOPSectionNumbering(markdown, selectedType) {
+  const type = String(selectedType || "").toUpperCase();
+  const text = String(markdown || "").replace(/\r/g, "");
+  if (type && type !== "SOP") return text;
+  if (!/\bSOP\b|STANDARD OPERATING PROCEDURE/i.test(text.slice(0, 700))) return text;
+  const canonical = [
+    [/^DOCUMENT CONTROL(?:\s*\/.*)?$/i, "1. Document Control"],
+    [/^PURPOSE$/i, "2. Purpose"],
+    [/^SCOPE$/i, "3. Scope"],
+    [/^REFERENCES AND DEFINITIONS$/i, "4. References and Definitions"],
+    [/^ROLES AND RESPONSIBILITIES$/i, "5. Roles and Responsibilities"],
+    [/^SAFETY REQUIREMENTS(?:,.*|\s*\/.*)?$/i, "6. Safety Requirements, PTW and LOTO"],
+    [/^TOOLS,? EQUIPMENT AND PPE$|^TOOLS AND EQUIPMENT$|^TOOLS AND TEST EQUIPMENT$|^TOOLS, EQUIPMENT AND PERSONAL PROTECTIVE EQUIPMENT.*$/i, "7. Tools, Equipment and PPE"],
+    [/^PRE-START CHECKS$|^PRESTART CHECKS$/i, "8. Pre-Start Checks"],
+    [/^DETAILED OPERATING(?:\s*\/\s*INSPECTION)? PROCEDURE$|^DETAILED OPERATING AND INSPECTION PROCEDURE$/i, "9. Detailed Operating / Inspection Procedure"],
+    [/^PREVENTIVE MAINTENANCE AND RECORDS$|^PREVENTIVE MAINTENANCE$/i, "10. Preventive Maintenance and Records"],
+    [/^ABNORMAL CONDITIONS,? ESCALATION AND EMERGENCY RESPONSE$|^ABNORMAL CONDITIONS AND EMERGENCY RESPONSE$/i, "11. Abnormal Conditions, Escalation and Emergency Response"],
+    [/^SHUTDOWN,? HANDOVER AND DOCUMENT REVIEW$|^SHUTDOWN AND HANDOVER$/i, "12. Shutdown, Handover and Document Review"]
+  ];
+  return text.split("\n").map(line => {
+    const trimmed = line.trim();
+    const plain = trimmed.replace(/^#{1,6}\s*/, "").replace(/^\d+(?:\.\d+)*[.)]?\s+/, "").replace(/\*\*/g, "").replace(/:$/, "").trim();
+    const match = canonical.find(([pattern]) => pattern.test(plain));
+    return match ? match[1] : line;
+  }).join("\n");
+}
+
+function removeMismatchedDocumentSections(markdown, selectedType) {
+  let text = String(markdown || "").replace(/\r/g, "");
+  const type = String(selectedType || "").toUpperCase();
+  if (!type || type === "AUTO" || type === "RAMS") return text;
+  // A model can accidentally mix RAMS template sections into an SOP/MOP/EOP.
+  // Remove each RAMS-only block up to the next non-RAMS heading.
+  const lines = text.split("\n");
+  const out = [];
+  let skipping = false;
+  const ramsHeading = /^\s{0,3}(?:#{1,6}\s*)?(?:\d+[.)]\s*)?RAMS\s*[–—-]\s*/i;
+  const nextHeading = /^\s{0,3}(?:#{1,6}\s+|\d+(?:\.\d+)*[.)]?\s+)[A-Z]/;
+  for (const line of lines) {
+    if (ramsHeading.test(line)) { skipping = true; continue; }
+    if (skipping && nextHeading.test(line) && !/^\s*(?:RAMS\s*[–—-])/i.test(line)) skipping = false;
+    if (!skipping) out.push(line);
+  }
+  return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function getSafetyDocumentPalette(theme) {
+  const palettes = {
+    navy: { primary: "26345A", accent: "DCE4F2", text: "202938" },
+    teal: { primary: "006B70", accent: "D9EEEE", text: "173638" },
+    green: { primary: "276749", accent: "DDF1E4", text: "1F3828" },
+    burgundy: { primary: "7A263A", accent: "F2DDE2", text: "42232B" },
+    orange: { primary: "B45309", accent: "FCE8D2", text: "4A2D16" },
+    slate: { primary: "475569", accent: "E2E8F0", text: "26313D" }
+  };
+  return palettes[theme] || palettes.navy;
+}
+
+function updateSafetySelectionPreview() {
+  const typeEl = document.getElementById("safetyDocType");
+  const eyesEl = document.getElementById("safetyApprovalEyes");
+  const themeEl = document.getElementById("safetyColorTheme");
+  const textEl = document.getElementById("safetySelectionText");
+  const swatchEl = document.getElementById("safetyThemeSwatch");
+  if (!typeEl || !eyesEl || !themeEl || !textEl || !swatchEl) return;
+  const typeLabel = typeEl.options[typeEl.selectedIndex]?.text || "Auto Detect";
+  const themeLabel = themeEl.options[themeEl.selectedIndex]?.text || "Navy Blue";
+  const palette = getSafetyDocumentPalette(themeEl.value);
+  textEl.textContent = typeLabel + " · " + eyesEl.value + "-Eyes · " + themeLabel;
+  swatchEl.style.background = "#" + palette.primary;
+}
+["safetyDocType", "safetyApprovalEyes", "safetyColorTheme"].forEach(id => {
+  const control = document.getElementById(id);
+  if (control) control.addEventListener("change", updateSafetySelectionPreview);
+});
+updateSafetySelectionPreview();
+
+
+function removeDuplicateDocumentControlFromBody(markdown) {
+  let text = String(markdown || "").replace(/\r/g, "");
+  // The DOCX template already prints the controlled metadata page. Remove the
+  // model's repeated opening title/document-control block, but preserve Purpose onward.
+  const lines = text.split("\n");
+  const docControlIndex = lines.findIndex(line =>
+    /^\s{0,3}(?:#{1,6}\s*)?(?:\d+[.)]\s*)?DOCUMENT CONTROL(?:\s*\/.*|\s+AND\s+DOCUMENT\s+CONTROL)?\s*$/i.test(
+      line.trim().replace(/\*\*/g, "")
+    )
+  );
+  if (docControlIndex < 0) return text.trim();
+  let purposeIndex = -1;
+  for (let i = docControlIndex + 1; i < lines.length; i++) {
+    if (/^\s{0,3}(?:#{1,6}\s*)?(?:\d+[.)]\s*)?PURPOSE\s*$/i.test(lines[i].trim().replace(/\*\*/g, ""))) {
+      purposeIndex = i;
+      break;
+    }
+  }
+  if (purposeIndex >= 0) {
+    // Remove title and document-control block, retaining the Purpose heading.
+    return lines.slice(purposeIndex).join("\n").trim();
+  }
+  return lines.filter((line, index) => index !== docControlIndex).join("\n").trim();
+}
+
+function normalizeSOPSectionNumbering(markdown, selectedType) {
+  const type = String(selectedType || "").toUpperCase();
+  let text = String(markdown || "").replace(/\r/g, "");
+  if (type && type !== "SOP") return text;
+  if (!/\bSOP\b|STANDARD OPERATING PROCEDURE/i.test(text.slice(0, 1200))) return text;
+
+  const aliases = [
+    [/^(?:PURPOSE|OBJECTIVE|PURPOSE AND OBJECTIVES)$/i, "2. PURPOSE"],
+    [/^SCOPE(?: OF WORK| AND APPLICABILITY)?$/i, "3. SCOPE"],
+    [/^(?:REFERENCES AND DEFINITIONS|REFERENCES|APPLICABLE REFERENCES|STANDARDS AND REFERENCES)$/i, "4. REFERENCES AND DEFINITIONS"],
+    [/^DEFINITIONS(?: AND ABBREVIATIONS)?$/i, "4.1 DEFINITIONS"],
+    [/^(?:ROLES AND RESPONSIBILITIES|RESPONSIBILITIES|ROLES)$/i, "5. ROLES AND RESPONSIBILITIES"],
+    [/^(?:SAFETY REQUIREMENTS(?:,.*|\s*\/.*)?|HEALTH AND SAFETY|SAFETY, PTW AND LOTO)$/i, "6. SAFETY REQUIREMENTS, PTW AND LOTO"],
+    [/^(?:TOOLS,? EQUIPMENT AND PPE|TOOLS AND EQUIPMENT|TOOLS AND TEST EQUIPMENT|TOOLS, EQUIPMENT AND PERSONAL PROTECTIVE EQUIPMENT)$/i, "7. TOOLS, EQUIPMENT AND PPE"],
+    [/^(?:PRE-START CHECKS|PRESTART CHECKS|PRE-OPERATIONAL CHECKS)$/i, "8. PRE-START CHECKS"],
+    [/^(?:DETAILED OPERATING(?:\s*\/\s*INSPECTION)? PROCEDURE|DETAILED OPERATING AND INSPECTION PROCEDURE|OPERATING PROCEDURE)$/i, "9. DETAILED OPERATING / INSPECTION PROCEDURE"],
+    [/^(?:DAILY FACILITY ROUNDS|DAILY OPERATIONS|DAILY INSPECTION ROUNDS)$/i, "9.1 DAILY FACILITY ROUNDS"],
+    [/^(?:ENVIRONMENTAL AND THERMAL MONITORING|ENVIRONMENTAL MONITORING|THERMAL MONITORING)$/i, "9.2 ENVIRONMENTAL AND THERMAL MONITORING"],
+    [/^(?:PREVENTIVE MAINTENANCE AND RECORDS|PREVENTIVE MAINTENANCE|MAINTENANCE AND RECORDS)$/i, "10. PREVENTIVE MAINTENANCE AND RECORDS"],
+    [/^(?:ABNORMAL CONDITIONS,? ESCALATION AND EMERGENCY RESPONSE|ABNORMAL CONDITIONS AND EMERGENCY RESPONSE|EMERGENCY RESPONSE AND ESCALATION)$/i, "11. ABNORMAL CONDITIONS, ESCALATION AND EMERGENCY RESPONSE"],
+    [/^(?:SHUTDOWN,? HANDOVER AND DOCUMENT REVIEW|SHUTDOWN AND HANDOVER|HANDOVER AND DOCUMENT REVIEW)$/i, "12. SHUTDOWN, HANDOVER AND DOCUMENT REVIEW"]
+  ];
+
+  text = text.split("\n").map(line => {
+    const trimmed = line.trim();
+    const plain = trimmed
+      .replace(/^#{1,6}\s*/, "")
+      .replace(/^\d+(?:\.\d+)*[.)]?\s+/, "")
+      .replace(/\*\*/g, "")
+      .replace(/:$/, "")
+      .trim();
+    const match = aliases.find(([pattern]) => pattern.test(plain));
+    return match ? match[1] : line;
+  }).join("\n");
+
+  // Ensure a numbered heading is not emitted twice when the model already numbered it.
+  return text.replace(/^(#{1,6}\s*)?(\d+(?:\.\d+)*[.)]?\s+)(\d+(?:\.\d+)*[.)]?\s+)/gm, "$1$3");
+}
+
+window.createOfficeFileFromAnswer = async (answer, format) => {
+  const content = normalizeGeneratedWritingResponse(String(answer || "").trim());
+  if (!content) { alert("There is no AI response to export."); return; }
+  const firstUsefulLine = cleanOfficeText(content).split(/\r?\n/).map(line => line.trim()).find(line => line && line.length > 2) || "MARYAMORA-AI-Document";
+  const base = officeSafeFilename((document.getElementById("docName") && document.getElementById("docName").value) || firstUsefulLine.replace(/[•|].*$/, "").slice(0, 70));
+  try {
+    if (format === "word") {
+      const d = await loadDocxLibrary();
+      const border = { style: d.BorderStyle.SINGLE, size: 1, color: "B7C0CC" };
+      const borders = { top: border, bottom: border, left: border, right: border, insideHorizontal: border, insideVertical: border };
+      const safetyOptions = getSafetyDocumentOptions();
+      const safetyPalette = getSafetyDocumentPalette(safetyOptions.theme);
+      const cell = (text, header = false, cellWidth) => new d.TableCell({
+        children: [new d.Paragraph({
+          children: [new d.TextRun({ text: cleanOfficeText(String(text || "").replace(/\|/g, " ")).trim(), bold: header, size: 20, color: header ? "FFFFFF" : safetyPalette.text })],
+          spacing: { before: 50, after: 50 }
+        })],
+        shading: header ? { fill: safetyPalette.primary } : undefined,
+        verticalAlign: d.VerticalAlign.CENTER,
+        width: cellWidth,
+        margins: { top: 90, bottom: 90, left: 100, right: 100 }
+      });
+      // Use fixed DXA table/cell widths for predictable rendering in Microsoft Word
+      // mobile and desktop. Percentage-width tables with many columns can be
+      // interpreted inconsistently by some DOCX readers.
+      const makeTable = (matrix) => {
+        const columnCount = Math.max(1, ...matrix.map(row => row.length));
+        const usablePageWidth = 9360; // 6.5 inches in DXA (US Letter with 0.75in margins)
+        const baseColumnWidth = Math.floor(usablePageWidth / columnCount);
+        const columnWidths = Array.from({ length: columnCount }, (_, index) =>
+          index === columnCount - 1
+            ? usablePageWidth - baseColumnWidth * (columnCount - 1)
+            : baseColumnWidth
+        );
+        return new d.Table({
+          width: { size: usablePageWidth, type: d.WidthType.DXA },
+          columnWidths,
+          borders,
+          rows: matrix.map((row, ri) => new d.TableRow({
+            cantSplit: true,
+            children: Array.from({ length: columnCount }, (_, ci) => {
+              return cell(row[ci] || "", ri === 0, {
+                size: columnWidths[ci], type: d.WidthType.DXA
+              });
+            })
+          }))
+        });
+      };
+
+      const children = [];
+      const branding = getReportBranding();
+      // Company branding is optional and belongs to the currently signed-in user only.
+      if (branding.logoDataUrl) {
+        try {
+          const base64 = branding.logoDataUrl.split(",")[1] || "";
+          const binary = atob(base64);
+          const logoBytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) logoBytes[i] = binary.charCodeAt(i);
+          const logoImage = new Image();
+          // The uploaded image was normalized to a maximum 600 x 300 canvas.
+          const logoRatio = 2;
+          const logoWidth = 150;
+          const logoHeight = 150 / logoRatio;
+          children.push(new d.Paragraph({
+            children: [new d.ImageRun({ data: logoBytes, transformation: { width: logoWidth, height: logoHeight } })],
+            alignment: d.AlignmentType.CENTER, spacing: { after: 80 }
+          }));
+        } catch (logoError) { console.warn("Company logo could not be embedded in DOCX:", logoError); }
+      }
+      if (branding.companyName) children.push(new d.Paragraph({ children: [new d.TextRun({ text: branding.companyName, bold: true, size: 26, color: safetyPalette.primary })], alignment: d.AlignmentType.CENTER, spacing: { after: 40 } }));
+      if (branding.tagline) children.push(new d.Paragraph({ children: [new d.TextRun({ text: branding.tagline, size: 18, color: "64748B" })], alignment: d.AlignmentType.CENTER, spacing: { after: 100 } }));
+      const wordDocumentTitle = cleanOfficeText(String(content || "").split(/\r?\n/).map(line => line.trim()).find(line => line && !/^#{1,6}\s*$/.test(line)) || base.replace(/-/g, " ")).replace(/^#+\s*/, "").trim();
+      children.push(new d.Paragraph({ children: [new d.TextRun({ text: wordDocumentTitle, bold: true, size: 24, color: safetyPalette.primary })], alignment: d.AlignmentType.CENTER, spacing: { after: 220, line: 300 } }));
+
+      // Apply the MOP/SOP safety form only to safety-document exports; keep other Word reports unchanged.
+      const selectedSafetyType = safetyOptions.type === "auto" ? "" : safetyOptions.type;
+      const isSafetyDocument = !!selectedSafetyType || /\b(?:MOP|SOP|RAMS|PTW|EOP|method of procedure|standard operating procedure|risk assessment)\b/i.test(base + "\n" + content);
+      if (isSafetyDocument) {
+        // Reusable MOP/SOP front matter based on the user's supplied reference layout.
+        // Blank fields are intentional: never invent document control or contact details.
+        const sectionBar = (label) => {
+          children.push(new d.Paragraph({ text: "", spacing: { before: 100, after: 30 } }));
+          children.push(new d.Table({
+            width: { size: 9360, type: d.WidthType.DXA }, columnWidths: [9360], borders,
+            rows: [new d.TableRow({ children: [new d.TableCell({
+              children: [new d.Paragraph({ children: [new d.TextRun({ text: label.toUpperCase(), bold: true, color: "FFFFFF", size: 21 })], spacing: { before: 50, after: 50 } })],
+              shading: { fill: safetyPalette.primary }, verticalAlign: d.VerticalAlign.CENTER,
+              width: { size: 9360, type: d.WidthType.DXA }, margins: { top: 90, bottom: 90, left: 120, right: 120 }
+            })] })]
+          }));
+        };
+        const addTemplateTable = (matrix) => children.push(makeTable(matrix));
+        sectionBar("1. Document Control / Procedure Overview");
+        const detectedDocumentTitle = (content.split(/\r?\n/).map(line => cleanOfficeText(line).replace(/^#+\s*/, "").trim()).find(line => line && line.length > 5 && !/^(?:here is|here's|hello|i would be happy|a comprehensive|since this)/i.test(line)) || base.replace(/-/g, " ")).slice(0, 110);
+        addTemplateTable([
+          ["Document Name", detectedDocumentTitle, "Procedure No.", "To Be Assigned"],
+          ["Equipment Type", "To Be Confirmed", "Equipment ID", "To Be Confirmed"],
+          ["Equipment Location", "To Be Confirmed", "Revision / Version", "To Be Assigned"],
+          ["Effective Date", "", "Document Status", "DRAFT FOR COMPETENT-PERSON REVIEW"]
+        ]);
+        sectionBar("Emergency Contact Information");
+        addTemplateTable([
+          ["Company", "Escalation Details", "Designation", "Contact Details"],
+          ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+          ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
+        ]);
+        sectionBar("Procedure Indicators / Legend");
+        addTemplateTable([
+          ["Indicator", "Meaning"],
+          ["↩ ROLLBACK", "Rollback here, if necessary"],
+          ["■ STOP / VERIFY", "Stop, validate / verify, and make a go / no-go decision"],
+          ["⇄ CHANGE OF STATE", "A change of equipment or system state"],
+          ["⚠ SAFETY ALERT", "Safety warning or hazard requiring attention"],
+          ["⚡ CRITICAL STEP", "Critical switching or operational step"],
+          ["ℹ IMPORTANT NOTE", "Important information or instruction"]
+        ]);
+        sectionBar("Isolations Required");
+        addTemplateTable([
+          ["Equipment / Source", "Isolation Point", "LOTO Reference", "Verified By / Time"],
+          ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
+        ]);
+        // Detailed safety, tools and PPE requirements belong in the numbered
+        // procedure body. Do not repeat them in the front-matter template.
+        // Add document-type-specific operational sections without inventing site data.
+        const leadingDocumentText = String(content || "").split(/\r?\n/).slice(0, 6).join(" ");
+        const documentTypeText = (selectedSafetyType || leadingDocumentText).toUpperCase();
+        const isEOP = documentTypeText.trim() === "EOP" || /EMERGENCY OPERATING PROCEDURE/.test(documentTypeText);
+        const isRAMS = documentTypeText.trim() === "RAMS" || /RISK ASSESSMENT\s*(?:&|AND)\s*METHOD STATEMENT/.test(documentTypeText);
+        if (isEOP) {
+          sectionBar("EOP – Emergency Scenario and Activation Criteria");
+          addTemplateTable([
+            ["Scenario / Event", "Trigger / Alarm / Condition", "Affected System / Area", "EOP Reference"],
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
+          ]);
+          sectionBar("EOP – Immediate Actions and Response Sequence");
+          addTemplateTable([
+            ["Step", "Action / Instruction", "Responsible Role", "Communication / Notification", "Verification"],
+            ["1", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["2", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["3", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
+          ]);
+          sectionBar("EOP – Escalation, Decision Points and Recovery");
+          addTemplateTable([
+            ["Decision / Condition", "Required Response", "Escalation Contact / Role", "Go / No-Go Criteria"],
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
+          ]);
+          sectionBar("EOP – Stand-down, Handover and Records");
+          addTemplateTable([
+            ["System Status / Safe State", "Handover To", "Event Log / Evidence", "Authorization to Stand Down"],
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
+          ]);
+        }
+        if (isRAMS) {
+          sectionBar("RAMS – Work Scope and Method Statement");
+          addTemplateTable([
+            ["Work Activity", "Exact Work Location", "Work Team / Supervisor", "Permit / Related Procedure"],
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
+          ]);
+          sectionBar("RAMS – Task Sequence, Hazards and Risk Controls");
+          addTemplateTable([
+            ["Step", "Work Sequence", "Hazard / Potential Consequence", "Initial Risk (L×S)", "Control Measures", "Residual Risk (L×S)", "Responsible Person"],
+            ["1", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["2", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"],
+            ["3", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
+          ]);
+          sectionBar("RAMS – Risk Rating Guide (Complete to Site Matrix)");
+          addTemplateTable([
+            ["Likelihood (L)", "Severity (S)", "Risk Score", "Risk Band / Acceptance", "Site Matrix Reference"],
+            ["To Be Confirmed", "To Be Confirmed", "L × S", "To Be Confirmed", "To Be Confirmed"]
+          ]);
+          sectionBar("RAMS – Competence, Briefing and Emergency Arrangements");
+          addTemplateTable([
+            ["Required Competence / Training", "Pre-Task Briefing / Toolbox Talk", "Emergency Arrangement", "Stop-Work / Escalation Role"],
+            ["To Be Confirmed", "To Be Confirmed", "To Be Confirmed", "To Be Confirmed"]
+          ]);
+          // Approval is appended once, after the complete procedure body, below.
+        }
+        // Approval is appended once, after the complete procedure body, below.
+
+      }
+      // Remove AI preambles and repeated report headings; never retain invented sample identities.
+      // For safety documents, export one controlled approval table from the template.
+      // Remove any AI-generated approval block first to prevent duplicate or fragmented roles.
+      const normalizationType = selectedSafetyType ||
+        (/\\bSOP\\b|STANDARD OPERATING PROCEDURE/i.test(base + "\\n" + content) ? "SOP" : "");
+      const exportContent = isSafetyDocument
+        ? normalizeSOPSectionNumbering(
+            removeDuplicateDocumentControlFromBody(
+              removeGeneratedApprovalSection(
+                removeMismatchedDocumentSections(content, selectedSafetyType)
+              )
+            ),
+            normalizationType
+          )
+        : content;
+      const dateSafeExportContent = exportContent.replace(/(^|\n)(\s*(?:Effective Date|Date of Issue|Issue Date|Revision Date)\s*:\s*).*(?=\n|$)/gi, "$1$2________________");
+      const lines = dateSafeExportContent.split(/\r?\n/)
+        .map(raw => raw
+          .replace(/\bJohn Doe\b/gi, "________________")
+          .replace(/\bJane Smith\b/gi, "________________")
+          .replace(/\bOctober 24, 2023\b/gi, "________________")
+          .replace(/\bADES-DC-2023-1024\b/gi, "[REPORT NUMBER]")
+        )
+        .filter(raw => {
+          const clean = raw.trim().replace(/^#+\s*/, "").replace(/[\*_]/g, "").trim();
+          if (!clean) return true;
+          if (/^(here is|below is|this is)\b/i.test(clean)) return false;
+          if (/^MARYAMORA AI$/i.test(clean)) return false;
+          if (/^[-*_]{3,}$/.test(clean)) return false;
+          return true;
+        });
+      let paragraphBuffer = [];
+      let tableBuffer = [];
+      const flushParagraphs = () => {
+        if (!paragraphBuffer.length) return;
+        paragraphBuffer.forEach(raw => {
+          const line = raw.trim();
+          if (!line) { children.push(new d.Paragraph({ text: "" })); return; }
+          const markdownHeadingMatch = line.match(/^(#{1,6})\s+(.+)$/);
+          const numberedHeadingMatch = !markdownHeadingMatch && line.length <= 78 &&
+            !/[.!?;:]$/.test(line) &&
+            line.match(/^(\d+(?:\.\d+)*[.)]?\s+)([A-Z][A-Za-z0-9 /&()_-]+)$/);
+          const headingMatch = markdownHeadingMatch || numberedHeadingMatch;
+          const text = cleanOfficeText(headingMatch ? headingMatch[2] : line)
+            .replace(/^\s*[-*•]\s+/, "")
+            .trim();
+          if (headingMatch) {
+            // Shaded section bars: a one-cell bordered Word table is reliable
+            // in Microsoft Word mobile and desktop.
+            children.push(new d.Paragraph({ text: "", spacing: { before: 70, after: 20 } }));
+            children.push(makeTable([[text.toUpperCase()]]));
+          } else if (/^[-*•]\s+/.test(line)) {
+            let paragraphText = text.replace(/^[-*•]\s+/, "");
+            // Literal bullet glyph: do not use docx numbering/bullet options.
+            children.push(new d.Paragraph({ text: "• " + paragraphText, spacing: { after: 70 } }));
+          } else {
+            let paragraphText = text;
+            children.push(new d.Paragraph({ text: paragraphText, spacing: { after: 80 } }));
+          }
+        });
+        paragraphBuffer = [];
+      };
+      const flushTable = () => {
+        if (!tableBuffer.length) return;
+        const normalized = tableBuffer
+          .filter(row => !row.every(value => /^:?-{2,}:?$/.test(String(value).replace(/\s/g, ""))))
+          .map(row => row.map(value => cleanOfficeText(String(value || "")).trim()))
+          .filter(row => row.some(value => value));
+        if (normalized.length) {
+          const width = Math.max(...normalized.map(row => row.length));
+          const matrix = normalized.map(row => Array.from({ length: width }, (_, i) => row[i] || ""));
+          if (matrix.length) children.push(makeTable(matrix));
+        }
+        tableBuffer = [];
+      };
+
+      lines.forEach(raw => {
+        const line = raw.trim();
+        if (line.includes("|") && line.replace(/\|/g, "").trim()) {
+          flushParagraphs();
+          const row = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(v => v.trim());
+          if (!row.every(v => /^:?-{2,}:?$/.test(v.replace(/\s/g, "")))) tableBuffer.push(row);
+        } else {
+          flushTable();
+          if (/^\s*(?:[-*_]\s*){3,}\s*$/.test(line) || /^\s*\*+\s*$/.test(line)) return;
+          paragraphBuffer.push(raw);
+        }
+      });
+      flushTable();
+      flushParagraphs();
+
+      // Append exactly one controlled approval workflow after the complete body.
+      // A page break keeps the compact approval table together in Word mobile/desktop.
+      if (isSafetyDocument) {
+        const approvalRoles = safetyOptions.eyes === "5"
+          ? [
+              "1. Prepared By",
+              "2. Independent Technical Checker",
+              "3. Independent Reviewer",
+              "4. HSE / Safety Approver",
+              "5. Authorized Approver / Document Issuer"
+            ]
+          : ["1. Prepared By", "2. Independent Checker"];
+        children.push(new d.Paragraph({
+          pageBreakBefore: true,
+          children: [new d.TextRun({
+            text: "DOCUMENT REVIEW & APPROVAL (" + safetyOptions.eyes + "-EYES WORKFLOW)",
+            bold: true,
+            size: 22,
+            color: safetyPalette.primary
+          })],
+          spacing: { before: 80, after: 120 },
+          keepNext: true
+        }));
+        const approvalWidths = safetyOptions.eyes === "5"
+          ? [3000, 1500, 1800, 1200, 1860]
+          : [3600, 2100, 1800, 1200, 660];
+        const approvalRows = [
+          ["Approval Role", "Name", "Signature", "Date", "Status"],
+          ...approvalRoles.map(role => [role, "", "", "", "Pending"])
+        ];
+        children.push(new d.Table({
+          width: { size: 9360, type: d.WidthType.DXA },
+          columnWidths: approvalWidths,
+          borders,
+          rows: approvalRows.map((row, ri) => new d.TableRow({
+            cantSplit: true,
+            children: row.map((value, ci) => new d.TableCell({
+              children: [new d.Paragraph({
+                children: [new d.TextRun({
+                  text: value,
+                  bold: ri === 0,
+                  size: ri === 0 ? 16 : 15,
+                  color: ri === 0 ? "FFFFFF" : safetyPalette.text
+                })],
+                spacing: { before: 25, after: 25 }
+              })],
+              shading: ri === 0 ? { fill: safetyPalette.primary } : undefined,
+              verticalAlign: d.VerticalAlign.CENTER,
+              width: { size: approvalWidths[ci], type: d.WidthType.DXA },
+              margins: { top: 45, bottom: 45, left: 55, right: 55 }
+            }))
+          }))
+        }));
+        children.push(new d.Paragraph({
+          children: [new d.TextRun({
+            text: "Approval fields must be completed by the authorized personnel. This draft does not represent approval.",
+            italics: true,
+            size: 15,
+            color: "64748B"
+          })],
+          spacing: { before: 90 }
+        }));
+      } else if (safetyOptions.eyes === "5") {
+        children.push(new d.Paragraph({ text: "", spacing: { before: 180, after: 40 } }));
+        children.push(makeTable([
+          ["5-Eyes Approval Role", "Name", "Signature", "Date", "Status"],
+          ["1. Prepared By", "", "", "", "Pending"],
+          ["2. Independent Technical Checker", "", "", "", "Pending"],
+          ["3. Independent Reviewer", "", "", "", "Pending"],
+          ["4. HSE / Safety Approver", "", "", "", "Pending"],
+          ["5. Authorized Approver / Document Issuer", "", "", "", "Pending"]
+        ]));
+      }
+
+      const doc = new d.Document({
+        creator: "MARYAMORA AI",
+        title: base,
+        description: "Professional report generated from MARYAMORA AI",
+        sections: [{
+          properties: { page: { margin: { top: 720, right: 720, bottom: 720, left: 720 } } },
+          children
+        }]
+      });
+      const blob = await d.Packer.toBlob(doc);
+      if (!(blob instanceof Blob) || blob.size < 100) {
+        throw new Error("Word export did not produce a valid document. Please try again.");
+      }
+      // A DOCX file is a ZIP package and must begin with the PK signature.
+      const signature = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+      if (signature[0] !== 0x50 || signature[1] !== 0x4B) {
+        throw new Error("The generated Word file is invalid. Please retry the export.");
+      }
+      const wordBlob = new Blob([blob], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      });
+      officeDownloadBlob(wordBlob, base + ".docx");
+      return;
+    }
+    if (format === "excel") {
+      if (!window.XLSX) throw new Error("Excel library is not loaded. Refresh and try again.");
+      const sourceLines = cleanOfficeText(content).split(/\r?\n/);
+      const rows = sourceLines.map(line => {
+        const clean = line.replace(/^\s*[-*•#]+\s*/, "").trim();
+        if (!clean) return null;
+        if (clean.includes("|")) {
+          const cells = clean.replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
+          if (cells.every(cell => /^:?-{2,}:?$/.test(cell.replace(/\s/g, "")))) return null;
+          return cells.map(cell => cell.replace(/^\*\*(.*?)\*\*$/, "$1").trim());
+        }
+        return [clean.replace(/\*\*(.*?)\*\*/g, "$1")];
+      }).filter(row => row && row.some(cell => cell));
+      const book = XLSX.utils.book_new();
+      const sheet = XLSX.utils.aoa_to_sheet(rows);
+      const maxColumns = rows.reduce((max, row) => Math.max(max, row.length), 1);
+      const widths = Array.from({ length: maxColumns }, (_, col) => {
+        const longest = rows.reduce((max, row) => Math.max(max, String(row[col] || "").length), 10);
+        return { wch: Math.min(Math.max(longest + 2, 14), col === 0 ? 28 : 36) };
+      });
+      sheet["!cols"] = widths;
+      if (rows.length > 1 && maxColumns > 1) {
+        sheet["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: maxColumns - 1 } }) };
+      }
+      XLSX.utils.book_append_sheet(book, sheet, "AI Checklist");
+      XLSX.writeFile(book, base + ".xlsx");
+      return;
+    }
+    if (format === "pdf") {
+      const printWindow = window.open("", "_blank");
+      if (!printWindow) throw new Error("Please allow pop-ups to create the PDF.");
+      const safe = cleanOfficeText(content).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      printWindow.document.write("<!doctype html><html><head><meta charset='utf-8'><title>" + base + "</title><style>body{font:12pt Arial,sans-serif;line-height:1.5;padding:28px;white-space:pre-wrap}h1{font-size:18pt}</style></head><body><h1>" + base + "</h1>" + safe + "</body></html>");
+      printWindow.document.close();
+      printWindow.focus();
+      setTimeout(() => printWindow.print(), 400);
+      return;
+    }
+    if (format === "pptx") {
+      const PptxCtor = await loadPptxLibrary();
+      if (typeof PptxCtor !== "function") throw new Error("PowerPoint library is not loaded. Refresh and try again.");
+      const pptx = new PptxCtor();
+      pptx.layout = "LAYOUT_WIDE";
+      pptx.author = "MARYAMORA AI";
+      const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const chunks = [];
+      for (let i = 0; i < lines.length; i += 6) chunks.push(lines.slice(i, i + 6));
+      (chunks.length ? chunks : [[content]]).forEach((chunk, index) => {
+        const slide = pptx.addSlide();
+        slide.background = { color: "101426" };
+        slide.addText(index === 0 ? base : base + " - " + (index + 1), {x:0.55,y:0.35,w:12.1,h:0.55,fontFace:"Aptos Display",fontSize:24,bold:true,color:"8655ED"});
+        slide.addText(chunk.join("\n"), {x:0.7,y:1.2,w:11.9,h:5.5,fontFace:"Aptos",fontSize:18,color:"222222",breakLine:false,fit:"shrink",valign:"top",margin:0.12});
+      });
+      pptx.writeFile({fileName: base + ".pptx"});
+      return;
+    }
+    throw new Error("Unsupported file format.");
+  } catch (error) {
+    console.error("Office export error:", error);
+    alert("Could not create file: " + (error.message || String(error)));
+  }
+};
+
+</script>
+
+</body>
+</html>
+
