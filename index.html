@@ -3473,32 +3473,6 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
       });
       const children = [];
       const branding = getReportBranding();
-      // CVs use a dedicated resume palette and section treatment. This remains
-      // separate from the approved monochrome MOP/SOP/EOP document template.
-      const cvPalette = getSafetyDocumentPalette(safetyOptions.theme);
-      const makeCVSectionBar = (label) => {
-        children.push(new d.Paragraph({ text: "", spacing: { before: 150, after: 35 } }));
-        children.push(new d.Table({
-          width: { size: 9360, type: d.WidthType.DXA },
-          columnWidths: [9360],
-          borders,
-          rows: [new d.TableRow({ cantSplit: true, children: [new d.TableCell({
-            borders,
-            children: [new d.Paragraph({
-              children: [new d.TextRun({
-                text: cleanOfficeText(String(label || "")).toUpperCase(),
-                bold: true, size: 20, color: "FFFFFF"
-              })],
-              spacing: { before: 45, after: 45 }
-            })],
-            shading: { fill: cvPalette.primary },
-            verticalAlign: d.VerticalAlign.CENTER,
-            width: { size: 9360, type: d.WidthType.DXA },
-            margins: { top: 70, bottom: 70, left: 130, right: 130 }
-          })] })]
-        }));
-      };
-      const cvSectionHeading = /^(?:PROFESSIONAL SUMMARY|CAREER SUMMARY|PROFILE|OBJECTIVE|CORE COMPETENCIES|KEY SKILLS|TECHNICAL SKILLS|PROFESSIONAL SKILLS|WORK EXPERIENCE|PROFESSIONAL EXPERIENCE|EMPLOYMENT HISTORY|PROJECT EXPERIENCE|EDUCATION|ACADEMIC QUALIFICATIONS|CERTIFICATIONS?|TRAINING|ACHIEVEMENTS|KEY ACHIEVEMENTS|LANGUAGES|PERSONAL DETAILS|ADDITIONAL INFORMATION|REFERENCES)$/i;
       // Detect the selected document type before choosing the document header.
       const isCVDocument = isCVWritingDocument(content, safetyOptions.type) || isCVWritingDocument(base, safetyOptions.type);
       const selectedSafetyType = isCVDocument ? "" : (["MOP", "SOP", "EOP", "RAMS"].includes(safetyOptions.type) ? safetyOptions.type : "");
@@ -3786,27 +3760,6 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
           if (!line) { children.push(new d.Paragraph({ text: "" })); continue; }
           const headingMatch = isHeadingLine(line);
           const text = getHeadingText(line);
-          if (isCVDocument && cvSectionHeading.test(cleanOfficeText(text).replace(/:$/, "").trim())) {
-            makeCVSectionBar(text.replace(/:$/, "").trim());
-          } else if (isCVDocument && /^\s*(?:[-*•])\s+/.test(line)) {
-            const bulletText = cleanOfficeText(line.replace(/^\s*(?:[-*•])\s+/, ""));
-            children.push(new d.Paragraph({
-              children: [new d.TextRun({ text: "• " + bulletText, size: 20, color: cvPalette.text })],
-              indent: { left: 300, hanging: 180 },
-              spacing: { after: 65, line: 270 }
-            }));
-          } else if (isCVDocument && !headingMatch) {
-            children.push(new d.Paragraph({
-              children: [new d.TextRun({ text: cleanOfficeText(text), size: 20, color: cvPalette.text })],
-              spacing: { after: 85, line: 270 }
-            }));
-          } else if (isCVDocument && headingMatch) {
-            // Keep short role/employer subheadings visually distinct without
-            // applying procedure numbering or the safety-document approval grid.
-            children.push(new d.Paragraph({
-              children: [new d.TextRun({ text: cleanOfficeText(text), bold: true, size: 21, color: cvPalette.primary })],
-              spacing: { before: 95, after: 45 }
-            }));
           // Keep the Purpose heading and its complete short Purpose block in one
           // unsplittable Word table row. This prevents the heading being stranded
           // at the foot of page 1 while its 2.1 / 2.2 text starts on page 2.
@@ -3975,9 +3928,7 @@ window.createOfficeFileFromAnswer = async (answer, format) => {
         title: base,
         description: "Professional report generated from MARYAMORA AI",
         sections: [{
-          properties: { page: { margin: isCVDocument
-            ? { top: 600, right: 680, bottom: 600, left: 680 }
-            : { top: 720, right: 720, bottom: 720, left: 720 } } },
+          properties: { page: { margin: { top: 720, right: 720, bottom: 720, left: 720 } } },
           footers: { default: pageNumberFooter },
           children
         }]
